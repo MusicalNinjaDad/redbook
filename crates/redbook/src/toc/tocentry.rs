@@ -733,7 +733,7 @@ impl RawTocEntry {
             (1, PointKind::LeadIn) => Leadout,
             (1, PointKind::FirstTrackInfo) => FirstTrackInfo,
             (1, PointKind::LastTrackInfo) => LastTrackInfo,
-            (1, PointKind::Normal) => Track,
+            (1, PointKind::Normal(_)) => Track,
             _ => Unknown,
         }
     }

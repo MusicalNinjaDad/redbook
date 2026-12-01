@@ -145,8 +145,8 @@ impl Point {
             _ if self.is_leadin() => LeadIn,
             p if p == b0010::FIRST_TRACK_ID.0 => FirstTrackInfo,
             p if p == b0010::LAST_TRACK_ID.0 => LastTrackInfo,
-            _ if self.is_normal() => Normal,
-            _ => Unknown,
+            p if let Some(trackno) = TrackNo::checked_new(p) => Normal(trackno),
+            _ => Unknown(*self),
         }
     }
 
@@ -218,7 +218,7 @@ const impl From<u8> for Point {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Display)]
 pub enum PointKind {
     /// A "normal" track number, i.e. 1..=[`TrackNo::MAX`]
-    Normal,
+    Normal(TrackNo),
     /// The lead-in/lead-out POINT code: [`b0000::LEADOUT_TRACK_ID`] (0xAA) or
     /// [`b0010::LEADOUT_TRACK_ID`] (0xA2), not distinguished
     LeadIn,
@@ -227,7 +227,7 @@ pub enum PointKind {
     /// The last track number of a session: [`b0010::LAST_TRACK_ID`] (0xA1)
     LastTrackInfo,
     /// Any other, unrecognised POINT value
-    Unknown,
+    Unknown(Point),
 }
 
 /// A valid track number: always within 1..=[`TrackNo::MAX`] (1..=99).
@@ -538,11 +538,32 @@ mod tests {
     }
 
     #[rstest]
-    #[case(Point(0x00), false, false, false, None, PointKind::Unknown)]
-    #[case(Point(0x01), true, false, false, None, PointKind::Normal)]
-    #[case(Point(42), true, false, false, None, PointKind::Normal)]
-    #[case(Point(99), true, false, false, None, PointKind::Normal)]
-    #[case(Point(100), false, false, false, None, PointKind::Unknown)]
+    #[case(Point(0x00), false, false, false, None, PointKind::Unknown(Point(0)))]
+    #[case(
+        Point(0x01),
+        true,
+        false,
+        false,
+        None,
+        PointKind::Normal(TrackNo::strict_new(1))
+    )]
+    #[case(
+        Point(42),
+        true,
+        false,
+        false,
+        None,
+        PointKind::Normal(TrackNo::strict_new(42))
+    )]
+    #[case(
+        Point(99),
+        true,
+        false,
+        false,
+        None,
+        PointKind::Normal(TrackNo::strict_new(99))
+    )]
+    #[case(Point(100), false, false, false, None, PointKind::Unknown(Point(100)))]
     #[case(b0000::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadIn)]
     #[case(b0010::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadIn)]
     #[case(
@@ -561,7 +582,14 @@ mod tests {
         Some(FirstLast::Last),
         PointKind::LastTrackInfo
     )]
-    #[case(Point(0xB0), false, false, false, None, PointKind::Unknown)]
+    #[case(
+        Point(0xB0),
+        false,
+        false,
+        false,
+        None,
+        PointKind::Unknown(Point(0xB0))
+    )]
     fn point_classification(
         #[case] point: Point,
         #[case] is_normal: bool,
