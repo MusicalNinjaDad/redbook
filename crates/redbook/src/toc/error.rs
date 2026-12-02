@@ -21,7 +21,7 @@ use crate::{Frame, error::RedbookError};
 use super::{
     Msf, TocEntry, TrackNo,
     tocentries::Format,
-    tocentry::{InfoEntry, RawTocEntry},
+    tocentry::{InfoEntry, TocEntry},
 };
 
 pub use super::frame::{InvalidByteSize, InvalidFrame};
@@ -31,12 +31,12 @@ pub use super::trackno::InvalidTrackNo;
 #[derive(Debug)]
 pub enum TocError {
     /// A raw entry is not a valid track entry (ADR != 1).
-    InvalidTrackEntry(RawTocEntry),
+    InvalidTrackEntry(TocEntry),
     /// A raw entry is not a valid lead-out entry (ADR != 1 or POINT is not a lead-out code).
-    InvalidLeadoutEntry(RawTocEntry),
+    InvalidLeadoutEntry(TocEntry),
     /// A raw entry is not a valid info entry (ADR != 1, POINT not 0xA0/0xA1, or session info
     /// missing).
-    InvalidInfoEntry(RawTocEntry),
+    InvalidInfoEntry(TocEntry),
     /// A track-number value is outside the valid range 1..=99.
     InvalidTrackNo(InvalidTrackNo),
     /// A frame outside the valid range (1..=[Frame::MAX])

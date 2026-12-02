@@ -1,10 +1,10 @@
 //! Provides the types for individual TOC entries
 
-/// A raw, not-yet-classified TOC entry: the fields of a Q sub-channel / READ TOC track
-/// descriptor, exactly as read from the disc.
+/// A raw, not-yet-classified TOC entry: the fields of a Q sub-channel / READ TOC track descriptor,
+/// exactly as read from the disc.
 ///
-/// Classify into a higher-level [`TocEntry`] via `Option::<TocEntry>::from(raw)` — `None` means
-/// the entry is recognizably a track / lead-out / track-info entry but invalid.
+/// Classify into a higher-level [`TocEntry`] via `Option::<TocEntry>::from(raw)` — `None` means the
+/// entry is recognizably a track / lead-out / track-info entry but invalid.
 ///
 /// For finer-grained control use [`RawTocEntry::kind`] to determine the entry kind, then the
 /// individual `TryFrom<RawTocEntry>` impls ([`TrackEntry`], [`LeadoutEntry`], [`InfoEntry`]) to
@@ -27,7 +27,7 @@
 /// 4 or 6 | 5 | 00h | C0h | Optimum recording power | Reserved | Reserved | Reserved | Start time of the first Lead-in Area of the disc | Start time of the first Lead-in Area of the disc | Start time of the first Lead-in Area of the disc
 /// 4 or 6 | 5 | 00h | C1h | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct RawTocEntry {
+pub struct TocEntry {
     /// The session this entry relates to, if known (`NonZeroU8`: session numbers are 1-indexed)
     session: Option<NonZeroU8>,
     /// The ADR (address mode) field of the Q sub-channel.
@@ -46,11 +46,11 @@ pub struct RawTocEntry {
     pmsf: Msf,
 }
 
-impl RawTocEntry {
+impl TocEntry {
     /// Construct a new [`RawTocEntry`] from raw Q sub-channel / READ TOC data.
     ///
-    /// As this is a raw, not-yet-classified entry there is nothing to validate; session validity
-    /// is enforced at compile time via `Option<NonZeroU8>`.
+    /// As this is a raw, not-yet-classified entry there is nothing to validate; session validity is
+    /// enforced at compile time via `Option<NonZeroU8>`.
     #[expect(
         clippy::too_many_arguments,
         reason = "arguments mirror the fields of a raw READ TOC track descriptor one-to-one"
@@ -113,7 +113,7 @@ impl RawTocEntry {
     }
 }
 
-impl Ctrl for RawTocEntry {
+impl Ctrl for TocEntry {
     fn control(&self) -> Control {
         self.control
     }
@@ -141,8 +141,8 @@ mod tests {
             (TrackNo::strict_new(1), LEADIN, Some(NonZeroU8::MIN))
         );
 
-        // start is deliberately not validated against the lead-in: copy-protected discs
-        // (e.g. Cactus Data Shield, Key2Audio) store track starts within the lead-in
+        // start is deliberately not validated against the lead-in: copy-protected discs (e.g.
+        // Cactus Data Shield, Key2Audio) store track starts within the lead-in
         let entry = TrackEntry::new(
             TrackNo::strict_new(1),
             Frame::strict_new(149_u32),
@@ -180,7 +180,7 @@ mod tests {
     fn raw_toc_entry_new_stores_all_fields() {
         let msf = Msf::new(0, 2, 0);
         let pmsf = Msf::new(1, 2, 3);
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             Some(NonZeroU8::MIN),
             1,
             Control::default(),
@@ -217,16 +217,16 @@ mod tests {
     #[test]
     fn raw_entries_classify_via_validating_constructors() {
         let msf = Msf::new(0, 2, 0x21);
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
         let entry = Option::<TocEntry>::from(raw).unwrap();
         assert!(matches!(entry, TocEntry::Track(_)));
         assert_eq!(entry.trackno(), Some(TrackNo::strict_new(1)));
         assert_eq!(entry.start(), Some(Frame::from(msf)));
 
-        // a track start within the lead-in (as stored by copy-protected discs) must still
-        // classify as a track rather than failing
+        // a track start within the lead-in (as stored by copy-protected discs) must still classify
+        // as a track rather than failing
         let msf = Msf::new(0, 0, 5);
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
         assert!(matches!(
             Option::<TocEntry>::from(raw),
             Some(TocEntry::Track(_))
@@ -237,7 +237,7 @@ mod tests {
     fn unmodelled_raw_entry_points_become_unknown() {
         let msf = Msf::new(0, 2, 0);
         // a point which is not a normal track number / special code is valid but unmodelled
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, Point(0xB0), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, Point(0xB0), msf, 0, msf);
         assert!(matches!(
             Option::<TocEntry>::from(raw),
             Some(TocEntry::Unknown(_))
@@ -248,7 +248,7 @@ mod tests {
     fn invalid_track_info_entries_are_rejected_not_unknown() {
         let msf = Msf::new(0, 2, 0);
         // A0 point without session info is recognizably a track-info entry, but invalid
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             None,
             1,
             Control::default(),
@@ -260,7 +260,7 @@ mod tests {
         );
         assert_eq!(Option::<TocEntry>::from(raw), None);
         // A0 point with a non-normal track number in PMIN is likewise invalid
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             Some(NonZeroU8::MIN),
             1,
             Control::default(),
@@ -319,14 +319,14 @@ mod tests {
         } else {
             1
         };
-        let raw = RawTocEntry::new(None, adr, control, 0, point, msf, 0, msf);
+        let raw = TocEntry::new(None, adr, control, 0, point, msf, 0, msf);
         assert_eq!(raw.kind(), expected);
     }
 
     #[test]
     fn try_from_raw_for_track_entry_succeeds_for_normal_point() {
         let msf = Msf::new(0, 2, 0x21);
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, Point(3), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, Point(3), msf, 0, msf);
         let entry = TrackEntry::try_from(raw).unwrap();
         assert_eq!(entry.trackno(), TrackNo::strict_new(3));
         assert_eq!(entry.start(), Frame::from(msf));
@@ -336,10 +336,10 @@ mod tests {
     fn try_from_raw_for_track_entry_fails_for_non_track_points() {
         let msf = Msf::new(0, 2, 0);
         // leadout point
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, B0000.leadout(), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, B0000.leadout(), msf, 0, msf);
         assert!(TrackEntry::try_from(raw).is_err());
         // info point
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             Some(NonZeroU8::MIN),
             1,
             Control::default(),
@@ -351,7 +351,7 @@ mod tests {
         );
         assert!(TrackEntry::try_from(raw).is_err());
         // ADR != 1
-        let raw = RawTocEntry::new(None, 0, Control::default(), 0, Point(1), msf, 0, msf);
+        let raw = TocEntry::new(None, 0, Control::default(), 0, Point(1), msf, 0, msf);
         assert!(TrackEntry::try_from(raw).is_err());
     }
 
@@ -359,7 +359,7 @@ mod tests {
     fn try_from_raw_for_leadout_entry_succeeds_for_leadout_points() {
         let msf = Msf::new(0, 2, 0);
         for point in [B0000.leadout(), B0010(NonZeroUsize::MIN).leadout()] {
-            let raw = RawTocEntry::new(None, 1, Control::default(), 0, point, msf, 0, msf);
+            let raw = TocEntry::new(None, 1, Control::default(), 0, point, msf, 0, msf);
             let entry = LeadoutEntry::try_from(raw).unwrap();
             assert_eq!(entry.start(), Frame::from(msf));
         }
@@ -369,10 +369,10 @@ mod tests {
     fn try_from_raw_for_leadout_entry_fails_for_non_leadout_points() {
         let msf = Msf::new(0, 2, 0);
         // normal track point
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
         assert!(LeadoutEntry::try_from(raw).is_err());
         // ADR != 1
-        let raw = RawTocEntry::new(None, 0, Control::default(), 0, B0000.leadout(), msf, 0, msf);
+        let raw = TocEntry::new(None, 0, Control::default(), 0, B0000.leadout(), msf, 0, msf);
         assert!(LeadoutEntry::try_from(raw).is_err());
     }
 
@@ -380,7 +380,7 @@ mod tests {
     fn try_from_raw_for_info_entry_succeeds_for_valid_a0_a1() {
         let msf = Msf::new(0, 2, 0);
         // FIRST_TRACK_ID with valid session and normal track in PMIN
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             Some(NonZeroU8::MIN),
             1,
             Control::default(),
@@ -396,7 +396,7 @@ mod tests {
         assert_eq!(entry.session(), NonZeroU8::MIN);
 
         // LAST_TRACK_ID
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             Some(NonZeroU8::MIN),
             1,
             Control::default(),
@@ -415,7 +415,7 @@ mod tests {
     fn try_from_raw_for_info_entry_fails_for_invalid() {
         let msf = Msf::new(0, 2, 0);
         // no session
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             None,
             1,
             Control::default(),
@@ -427,7 +427,7 @@ mod tests {
         );
         assert!(InfoEntry::try_from(raw).is_err());
         // non-normal track in PMIN
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             Some(NonZeroU8::MIN),
             1,
             Control::default(),
@@ -439,7 +439,7 @@ mod tests {
         );
         assert!(InfoEntry::try_from(raw).is_err());
         // not an info point
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
         assert!(InfoEntry::try_from(raw).is_err());
     }
 
@@ -448,21 +448,21 @@ mod tests {
         let msf = Msf::new(0, 2, 0x21);
 
         // track
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, Point(1), msf, 0, msf);
         assert!(matches!(
             Option::<TocEntry>::from(raw),
             Some(TocEntry::Track(_))
         ));
 
         // leadout (b0000)
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, B0000.leadout(), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, B0000.leadout(), msf, 0, msf);
         assert!(matches!(
             Option::<TocEntry>::from(raw),
             Some(TocEntry::Leadout(_))
         ));
 
         // info
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             Some(NonZeroU8::MIN),
             1,
             Control::default(),
@@ -478,14 +478,14 @@ mod tests {
         ));
 
         // unknown
-        let raw = RawTocEntry::new(None, 1, Control::default(), 0, Point(0xB0), msf, 0, msf);
+        let raw = TocEntry::new(None, 1, Control::default(), 0, Point(0xB0), msf, 0, msf);
         assert!(matches!(
             Option::<TocEntry>::from(raw),
             Some(TocEntry::Unknown(_))
         ));
 
         // invalid info (no session) → None
-        let raw = RawTocEntry::new(
+        let raw = TocEntry::new(
             None,
             1,
             Control::default(),

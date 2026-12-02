@@ -1,7 +1,7 @@
 use crate::{
     Frame, TocEntries,
     toc::LEADIN,
-    toc::{Msf, Point, TocEntry, TocError, control::Control, control::Ctrl, tocentry::RawTocEntry},
+    toc::{Msf, Point, TocEntry, TocError, control::Control, control::Ctrl, tocentry::TocEntry},
 };
 
 use super::bindings::{CDROM_TOC, TRACK_DATA};
@@ -132,7 +132,7 @@ impl TryFrom<CDROM_TOC> for TocEntries {
         toc.track_entries()
             .copied()
             .filter(TRACK_DATA::nonzero)
-            .map(RawTocEntry::from)
+            .map(TocEntry::from)
             .filter_map(Option::<TocEntry>::from)
             .collect()
     }
@@ -161,7 +161,7 @@ impl Ctrl for TRACK_DATA {
     }
 }
 
-impl From<TRACK_DATA> for RawTocEntry {
+impl From<TRACK_DATA> for TocEntry {
     fn from(track_data: TRACK_DATA) -> Self {
         let session = None;
         #[expect(clippy::used_underscore_binding, reason = "ffi naming")]
@@ -177,7 +177,7 @@ impl From<TRACK_DATA> for RawTocEntry {
         let start = Frame::strict_new(relative).strict_add(LEADIN);
         let pmsf = Msf::from(start);
 
-        RawTocEntry::new(session, adr, control, tno, point, msf, zero, pmsf)
+        TocEntry::new(session, adr, control, tno, point, msf, zero, pmsf)
     }
 }
 
