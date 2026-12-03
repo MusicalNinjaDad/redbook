@@ -18,10 +18,7 @@ use glob::GlobError;
 
 use crate::{Frame, error::RedbookError};
 
-use super::{
-    Msf, TocEntry, TrackNo,
-    tocentries::Format,
-};
+use super::{Msf, TocEntry, TrackNo, tocentries::Format};
 
 pub use super::frame::{InvalidByteSize, InvalidFrame};
 pub use super::trackno::InvalidTrackNo;
@@ -45,9 +42,9 @@ pub enum TocError {
     /// An info entry (POINT 0xA0/0xA1) disagrees with the actual first/last track found.
     InfoMismatch {
         /// The info entry as read from the disc.
-        entry: InfoEntry,
+        entry: TocEntry,
         /// The first/last track actually found in the entries of the same kind.
-        found: Option<TrackNo>,
+        found: TocEntry,
     },
     /// Some entries have session info, others do not.
     InconsistentSessionInfo,

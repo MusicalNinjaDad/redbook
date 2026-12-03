@@ -5,7 +5,7 @@ use std::num::NonZeroU8;
 use crate::{
     Frame, TrackNo,
     toc::{
-        Msf, Point,
+        Msf, Point, PointKind,
         control::{Control, Ctrl},
         tocentries::Format,
     },
@@ -217,7 +217,7 @@ impl PartialOrd for TocEntry {
         let Self {
             session,
             adr: _,
-            control: _,
+            control,
             tno: _,
             point,
             msf: _,
@@ -238,7 +238,7 @@ impl PartialOrd for TocEntry {
                 pmsf.cmp(&other.pmsf),
             ) {
                 (Less, Less, Less) => Some(Less),
-                (Equal, Equal, Equal) => Some(Equal),
+                (Equal, Equal, Equal) if control == &other.control => Some(Equal),
                 (Greater, Greater, Greater) => Some(Greater),
                 _ => None,
             },
