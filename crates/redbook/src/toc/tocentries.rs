@@ -13,7 +13,7 @@ use super::{
     Frame, TocError, TrackNo,
     control::{self, Ctrl},
     error::InvalidOrder,
-    tocentry::{self, LeadoutEntry, TocEntry, TrackEntry},
+    tocentry::{self, TocEntry},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
