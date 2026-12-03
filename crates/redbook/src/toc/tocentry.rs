@@ -1,6 +1,8 @@
 //! Provides the types for individual TOC entries
 
-use crate::toc::tocentries::Format;
+use std::num::NonZeroU8;
+
+use crate::toc::{Msf, Point, control::{Control, Ctrl}, tocentries::Format};
 
 /// A raw, not-yet-classified TOC entry: the fields of a Q sub-channel / READ TOC track descriptor,
 /// exactly as read from the disc.
@@ -117,7 +119,7 @@ impl TocEntry {
     /// Whether this is from a format b0000 or b0010 request, based upon the presence of a session number
     pub fn format(&self) -> Format {
         match self.session {
-            Some(n) => Format::B0010(n),
+            Some(n) => Format::B0010(n.into()),
             None => Format::B0000,
         }
     }
@@ -184,7 +186,7 @@ impl PartialOrd for TocEntry {
             (B0000, B0000) => todo!(),
             (B0000, B0010(_session)) => None,
             (B0010(_session), B0000) => None,
-            (B0010(non_zero), B0010(non_zero)) => todo!(),
+            (B0010(non_zero), B0010(_non_zero)) => todo!(),
         }
     }
 }
