@@ -1,5 +1,7 @@
 //! Provides the types for individual TOC entries
 
+use crate::toc::tocentries::Format;
+
 /// A raw, not-yet-classified TOC entry: the fields of a Q sub-channel / READ TOC track descriptor,
 /// exactly as read from the disc.
 ///
@@ -110,6 +112,14 @@ impl TocEntry {
     /// The PMSF (point min, sec, frame) field: the payload data for POINT.
     pub fn pmsf(&self) -> Msf {
         self.pmsf
+    }
+
+    /// Whether this is from a format b0000 or b0010 request, based upon the presence of a session number
+    pub fn format(&self) -> Format {
+        match self.session {
+            Some(n) => Format::B0010(n),
+            None => Format::B0000,
+        }
     }
 }
 
