@@ -21,7 +21,6 @@ use crate::{Frame, error::RedbookError};
 use super::{
     Msf, TocEntry, TrackNo,
     tocentries::Format,
-    tocentry::{InfoEntry, TocEntry},
 };
 
 pub use super::frame::{InvalidByteSize, InvalidFrame};

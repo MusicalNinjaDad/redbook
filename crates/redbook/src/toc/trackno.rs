@@ -12,7 +12,7 @@ use std::{
 
 use derive_more::Display;
 
-use crate::{error::RedbookError, toc::tocentry::FirstLast};
+use crate::{error::RedbookError};
 
 /// POINT field identifiers used by READ TOC/PMA format 0b0000 (MMC-3, section 5.23.2)
 mod b0000 {

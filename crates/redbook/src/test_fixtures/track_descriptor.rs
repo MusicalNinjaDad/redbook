@@ -12,7 +12,7 @@ use tracing_result::Trace;
 use crate::{
     TocEntries,
     error::RedbookError,
-    toc::{Msf, Point, TocEntry, control::Control, tocentry::TocEntry},
+    toc::{Msf, Point, TocEntry, control::Control},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

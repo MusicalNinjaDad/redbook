@@ -118,7 +118,7 @@ impl TocEntries {
     pub fn well_sorted(format: Format, entries: &[&TocEntry; 2]) -> Result<(), InvalidOrder> {
         use Format::*;
         use control::TrackKind::*;
-        use tocentry::TocEntryKind::*;
+        // use tocentry::TocEntryKind::*;
 
         let [this_entry, next_entry] = entries;
         match (
@@ -214,7 +214,7 @@ impl TryFrom<&TocEntries> for Toc {
 impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
     fn from_iter<I: IntoIterator<Item = TocEntry>>(iter: I) -> Self {
         let _span = tracing::debug_span!("FromIterator<TocEntry> for Result<TocEntries, TocError>");
-        use tocentry::FirstLast::*;
+        // use tocentry::FirstLast::*;
 
         let mut entries: Vec<_> = iter.into_iter().collect();
 
