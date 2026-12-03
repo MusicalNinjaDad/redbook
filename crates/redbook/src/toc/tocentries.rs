@@ -269,7 +269,7 @@ impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
                     let last_track = reversed
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::Normal(_)))
-                        .ok_or(TocError::NotFound)?;
+                        .unwrap_or(first_track);
                     dbg!(&last_track);
 
                     dbg!(first_track_info.trackno());
