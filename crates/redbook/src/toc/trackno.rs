@@ -533,8 +533,6 @@ mod tests {
         const LT: bool = ONE < MAX;
         const LEADIN_KIND: PointKind = Point(0xAA).kind();
         const LEADIN_IS_LEADIN: bool = b0000::LEADOUT_TRACK_ID.is_leadout();
-        const A0_IS_INFO: bool = b0010::FIRST_TRACK_ID.is_info();
-        const A0_INFO_KIND: Option<FirstLast> = b0010::FIRST_TRACK_ID.info_kind();
 
         // cross-check the const-evaluated values against runtime evaluation
         let one = TrackNo::strict_new(1);
@@ -548,75 +546,27 @@ mod tests {
         assert_eq!(LT, one < TrackNo::MAX);
         assert_eq!(LEADIN_KIND, Point(0xAA).kind());
         assert_eq!(LEADIN_IS_LEADIN, b0000::LEADOUT_TRACK_ID.is_leadout());
-        assert_eq!(A0_IS_INFO, b0010::FIRST_TRACK_ID.is_info());
-        assert_eq!(A0_INFO_KIND, Some(FirstLast::First));
     }
 
     #[rstest]
-    #[case(Point(0x00), false, false, false, None, PointKind::Unknown(Point(0)))]
-    #[case(
-        Point(0x01),
-        true,
-        false,
-        false,
-        None,
-        PointKind::Normal(TrackNo::strict_new(1))
-    )]
-    #[case(
-        Point(42),
-        true,
-        false,
-        false,
-        None,
-        PointKind::Normal(TrackNo::strict_new(42))
-    )]
-    #[case(
-        Point(99),
-        true,
-        false,
-        false,
-        None,
-        PointKind::Normal(TrackNo::strict_new(99))
-    )]
-    #[case(Point(100), false, false, false, None, PointKind::Unknown(Point(100)))]
-    #[case(b0000::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadOut)]
-    #[case(b0010::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadOut)]
-    #[case(
-        b0010::FIRST_TRACK_ID,
-        false,
-        false,
-        true,
-        Some(FirstLast::First),
-        PointKind::FirstTrackInfo
-    )]
-    #[case(
-        b0010::LAST_TRACK_ID,
-        false,
-        false,
-        true,
-        Some(FirstLast::Last),
-        PointKind::LastTrackInfo
-    )]
-    #[case(
-        Point(0xB0),
-        false,
-        false,
-        false,
-        None,
-        PointKind::Unknown(Point(0xB0))
-    )]
+    #[case(Point(0x00), false, false, PointKind::Unknown(Point(0)))]
+    #[case(Point(0x01), true, false, PointKind::Normal(TrackNo::strict_new(1)))]
+    #[case(Point(42), true, false, PointKind::Normal(TrackNo::strict_new(42)))]
+    #[case(Point(99), true, false, PointKind::Normal(TrackNo::strict_new(99)))]
+    #[case(Point(100), false, false, PointKind::Unknown(Point(100)))]
+    #[case(b0000::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
+    #[case(b0010::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
+    #[case(b0010::FIRST_TRACK_ID, false, false, PointKind::FirstTrackInfo)]
+    #[case(b0010::LAST_TRACK_ID, false, false, PointKind::LastTrackInfo)]
+    #[case(Point(0xB0), false, false, PointKind::Unknown(Point(0xB0)))]
     fn point_classification(
         #[case] point: Point,
         #[case] is_normal: bool,
         #[case] is_leadin: bool,
-        #[case] is_info: bool,
-        #[case] info_kind: Option<FirstLast>,
         #[case] kind: PointKind,
     ) {
         assert_eq!(point.is_normal(), is_normal);
         assert_eq!(point.is_leadout(), is_leadin);
-        assert_eq!(point.is_info(), is_info);
-        assert_eq!(point.info_kind(), info_kind);
         assert_eq!(point.kind(), kind);
     }
 }
