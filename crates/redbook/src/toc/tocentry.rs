@@ -167,6 +167,8 @@ impl Ctrl for TocEntry {
 ///   Track Numbers, B0h, BFh"
 impl PartialOrd for TocEntry {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        use Format::*;
+        
         let Self {
             session,
             adr,
@@ -178,7 +180,12 @@ impl PartialOrd for TocEntry {
             pmsf,
         } = self;
 
-        todo!()
+        match (self.format(), other.format()) {
+            (B0000, B0000) => todo!(),
+            (B0000, B0010(_session)) => None,
+            (B0010(_session), B0000) => None,
+            (B0010(non_zero), B0010(non_zero)) => todo!(),
+        }
     }
 }
 
