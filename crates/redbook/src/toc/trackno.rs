@@ -117,7 +117,7 @@ impl Point {
     /// - The value depends on the READ TOC format (0b0000 vs 0b0010); the two are deliberately
     ///   not distinguished here. Format 0b0011 (PMA, CD-R/CD-RW only) is a non-goal for this
     ///   audio-focussed crate.
-    pub const fn is_leadin(&self) -> bool {
+    pub const fn is_leadout(&self) -> bool {
         self.0 == b0000::LEADOUT_TRACK_ID.0 || self.0 == b0010::LEADOUT_TRACK_ID.0
     }
 
@@ -142,7 +142,7 @@ impl Point {
         use PointKind::*;
 
         match self.0 {
-            _ if self.is_leadin() => LeadIn,
+            _ if self.is_leadout() => LeadOut,
             p if p == b0010::FIRST_TRACK_ID.0 => FirstTrackInfo,
             p if p == b0010::LAST_TRACK_ID.0 => LastTrackInfo,
             p if let Some(trackno) = TrackNo::checked_new(p) => Normal(trackno),
@@ -221,7 +221,7 @@ pub enum PointKind {
     Normal(TrackNo),
     /// The lead-in/lead-out POINT code: [`b0000::LEADOUT_TRACK_ID`] (0xAA) or
     /// [`b0010::LEADOUT_TRACK_ID`] (0xA2), not distinguished
-    LeadIn,
+    LeadOut,
     /// The first track number of a session: [`b0010::FIRST_TRACK_ID`] (0xA0)
     FirstTrackInfo,
     /// The last track number of a session: [`b0010::LAST_TRACK_ID`] (0xA1)
@@ -517,7 +517,7 @@ mod tests {
         const NE: bool = ONE != TrackNo::strict_new(2);
         const LT: bool = ONE < MAX;
         const LEADIN_KIND: PointKind = Point(0xAA).kind();
-        const LEADIN_IS_LEADIN: bool = b0000::LEADOUT_TRACK_ID.is_leadin();
+        const LEADIN_IS_LEADIN: bool = b0000::LEADOUT_TRACK_ID.is_leadout();
         const A0_IS_INFO: bool = b0010::FIRST_TRACK_ID.is_info();
         const A0_INFO_KIND: Option<FirstLast> = b0010::FIRST_TRACK_ID.info_kind();
 
@@ -532,7 +532,7 @@ mod tests {
         assert_eq!(NE, one != TrackNo::strict_new(2));
         assert_eq!(LT, one < TrackNo::MAX);
         assert_eq!(LEADIN_KIND, Point(0xAA).kind());
-        assert_eq!(LEADIN_IS_LEADIN, b0000::LEADOUT_TRACK_ID.is_leadin());
+        assert_eq!(LEADIN_IS_LEADIN, b0000::LEADOUT_TRACK_ID.is_leadout());
         assert_eq!(A0_IS_INFO, b0010::FIRST_TRACK_ID.is_info());
         assert_eq!(A0_INFO_KIND, Some(FirstLast::First));
     }
@@ -564,8 +564,8 @@ mod tests {
         PointKind::Normal(TrackNo::strict_new(99))
     )]
     #[case(Point(100), false, false, false, None, PointKind::Unknown(Point(100)))]
-    #[case(b0000::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadIn)]
-    #[case(b0010::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadIn)]
+    #[case(b0000::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadOut)]
+    #[case(b0010::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadOut)]
     #[case(
         b0010::FIRST_TRACK_ID,
         false,
@@ -599,7 +599,7 @@ mod tests {
         #[case] kind: PointKind,
     ) {
         assert_eq!(point.is_normal(), is_normal);
-        assert_eq!(point.is_leadin(), is_leadin);
+        assert_eq!(point.is_leadout(), is_leadin);
         assert_eq!(point.is_info(), is_info);
         assert_eq!(point.info_kind(), info_kind);
         assert_eq!(point.kind(), kind);
