@@ -163,6 +163,12 @@ impl Point {
 // Point - const comparison & conversion ops
 // ==========================================
 
+/// `Point`s compare in the following order:
+/// - First track info (0xA0)
+/// - Last track info (0xA1)
+/// - Track 1 ... Track 99
+/// - Lead out (0xA2 / 0xAA) (both forms compare equal)
+/// - Others in numerical order
 const impl Ord for Point {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         use PointKind::*;
