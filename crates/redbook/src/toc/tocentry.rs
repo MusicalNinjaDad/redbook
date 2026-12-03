@@ -118,6 +118,60 @@ impl Ctrl for TocEntry {
         self.control
     }
 }
+
+/// [`TocEntry`]s are ordered as follows:
+/// - Session 1 (format b0010)
+///     - First track info
+///     - Last track info
+///     - Track 1
+///     - ...
+///     - Track n
+///     - Leadout
+///     - Other info entries
+/// - Session 2 (if present)
+///     - First track info
+///     - Last track info
+///     - Track n + 1
+///     - ...
+///
+/// - Where no session information (format b0000)
+///     - Track 1
+///     - ...
+///     - Track n
+///     - Leadout
+///
+/// Tracks which fall into one of the above patterns (any valid ToC from a disc) form a total order.
+///
+/// Tracks which do not fall into one of the above patterns will return `None` when compared.
+///
+/// # TODO tests & examples
+///  
+/// # Note
+/// The above ordering is a conscious decision to form a logical approach within this crate as the
+/// relevant specs disagree on the order:
+/// - redbook spec only covers single-session discs. Table 15 shows the physical ordering on disc as
+///   by point (Track 1 ... Track 99, First track info (0xA0), Last track info (0xA1), Leadout
+///   (0xAA))
+/// - MMC spec provides no specifics for format b0000 and states for format b0010: "The TOC data
+///   within a session is arranged in the order of Q Sub-channel POINT field value of A0h - AFh,
+///   Track Numbers, B0h, BFh"
+impl PartialOrd for TocEntry {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        let Self {
+            session,
+            adr,
+            control,
+            tno,
+            point,
+            msf,
+            zero,
+            pmsf,
+        } = self;
+
+        todo!()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
