@@ -3,7 +3,7 @@
 use std::num::NonZeroU8;
 
 use crate::{
-    Frame,
+    Frame, TrackNo,
     toc::{
         Msf, Point,
         control::{Control, Ctrl},
@@ -144,6 +144,18 @@ impl TocEntry {
         use super::PointKind::*;
         match self.point.kind() {
             Normal(_) | LeadOut => Some(self.pmsf.into()),
+            _ => None,
+        }
+    }
+
+    /// The track number, where meaningful
+    ///
+    /// - `Some(TrackNo)` for Tracks & First/Last track info
+    /// - `None` for Leadouts & other
+    pub fn trackno(&self) -> Option<TrackNo> {
+        use super::PointKind::*;
+        match self.point.kind() {
+            Normal(_) | FirstTrackInfo | LastTrackInfo => self.point.try_into().ok(),
             _ => None,
         }
     }
