@@ -569,4 +569,16 @@ mod tests {
         assert_eq!(point.is_leadout(), is_leadin);
         assert_eq!(point.kind(), kind);
     }
+
+    #[test]
+    fn leadout_after_track() {
+        let leadout = b0010::LEADOUT_TRACK_ID;
+        let track = Point(1);
+        assert!(leadout > track);
+
+        let mut toc = [leadout, track];
+        toc.sort();
+        assert_eq!(toc[0], track);
+        assert_eq!(toc[1], leadout);
+    }
 }

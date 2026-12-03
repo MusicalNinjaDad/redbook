@@ -203,11 +203,17 @@ impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
         // INVARIANT: all tracks are expected to be sorted
         entries.try_sort().map_err(|_| TocError::MultipleDiscs)?;
 
+        dbg!(&entries);
+
         // We can rely on PartialOrd for TocEntry to ensure that all entries are the same format
         let format = entries
             .first()
             .map(TocEntry::format)
             .ok_or(TocError::NotFound)?;
+
+        dbg!(&format);
+
+        dbg!(entries.first());
 
         match format {
             Format::B0000 => {
@@ -237,22 +243,27 @@ impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::FirstTrackInfo))
                         .ok_or(TocError::NotFound)?;
+                    dbg!(&first_track_info);
                     let last_track_info = session_entries
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::LastTrackInfo))
                         .ok_or(TocError::NotFound)?;
+                    dbg!(&last_track_info);
                     let first_track = session_entries
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::Normal(_)))
                         .ok_or(TocError::NotFound)?;
+                    dbg!(&first_track);
                     let mut reversed = session_entries.rev();
-                    let _leadout = reversed
+                    let leadout = reversed
                         .find(|&entry| matches!(entry.point().kind(), PointKind::LeadOut))
                         .ok_or(TocError::NotFound)?;
+                    dbg!(&leadout);
                     let last_track = reversed
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::Normal(_)))
                         .ok_or(TocError::NotFound)?;
+                    dbg!(&last_track);
 
                     (first_track_info.trackno() == first_track.trackno()).ok_or(
                         TocError::InfoMismatch {

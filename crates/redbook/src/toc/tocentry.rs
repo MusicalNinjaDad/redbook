@@ -234,12 +234,15 @@ impl PartialOrd for TocEntry {
             },
             (B0010(_), B0010(_)) => match (
                 session.cmp(&other.session),
+                control.cmp(&other.control),
                 point.cmp(&other.point),
                 pmsf.cmp(&other.pmsf),
             ) {
-                (Less, Less, Less) => Some(Less),
-                (Equal, Equal, Equal) if control == &other.control => Some(Equal),
-                (Greater, Greater, Greater) => Some(Greater),
+                (Less, _, Less, Less) => Some(Less),
+                (Equal, Equal, Equal, Equal) => Some(Equal),
+                (Equal, Equal, Less, Less) => Some(Less),
+                (Equal, Equal, Greater, Greater) => Some(Greater),
+                (Greater, _, Greater, Greater) => Some(Greater),
                 _ => None,
             },
             _ => None,
