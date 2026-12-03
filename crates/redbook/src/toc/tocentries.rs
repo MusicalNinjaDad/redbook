@@ -4,17 +4,14 @@
 use std::{num::NonZeroUsize, slice};
 
 use cdtoc::Toc;
-use itertools::Itertools;
 use try_partialord::TrySort;
 
-use crate::disc::Track;
-
-use super::{
-    Frame, TocError, TrackNo,
-    control::{self, Ctrl},
-    error::InvalidOrder,
-    tocentry::{self, LeadoutEntry, TocEntry, TrackEntry},
+use crate::{
+    disc::Track,
+    toc::{Point, PointKind},
 };
+
+use super::{Frame, TocError, TrackNo, control::Ctrl, tocentry::TocEntry};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 /// A collection of [`TocEntry`]s, neatly grouped and sorted.
@@ -49,6 +46,16 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
         self.filter(|entry| entry.is_data())
     }
 
+    /// Keep only entries which represent normal tracks (Point 1..99)
+    fn filter_tracks(self) -> impl Iterator<Item = &'e TocEntry> {
+        self.filter(|&entry| entry.point().is_normal())
+    }
+
+    /// Keep only entries which represent leadouts (Point 0xA2 / 0xAA)
+    fn filter_leadouts(self) -> impl Iterator<Item = &'e TocEntry> {
+        self.filter(|&entry| entry.point().is_leadout())
+    }
+
     /// Map consecutive track / lead-out entries to [`Track`]s with audio tracks only, where the
     /// duration of each track is calculated from the start position of the next entry.
     ///
@@ -56,7 +63,7 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
     /// - When the next entry is a data track, the fixed offset between audio & data sessions is
     ///   subtracted from the duration.
     fn filter_map_tracks(self) -> impl Iterator<Item = Track<'static>> {
-        self.filter(|entry| entry.is_track() || entry.is_leadout())
+        self.filter(|entry| entry.point().is_normal() || entry.point().is_leadout())
             // .filter_map_windows() does not exist.
             // `map().flatten()` is equivalent - see example in docs for `flatten()`
             .map_windows(|[this_track, next_track]| {
@@ -64,7 +71,7 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
 
                 let mut duration = next_track.start()?.saturating_sub(this_track.start()?);
 
-                if next_track.is_data_track() {
+                if next_track.is_data() {
                     duration = duration.saturating_sub(TocEntries::OFFSET_BEFORE_DATA)
                 }
 
@@ -111,39 +118,6 @@ impl TocEntries {
             .filter_map_tracks()
             .next()
     }
-
-    /// Is this pair of entries well sorted?
-    ///
-    /// Primarily designed for used in `.map_windows().try_for_each()`
-    pub fn well_sorted(format: Format, entries: &[&TocEntry; 2]) -> Result<(), InvalidOrder> {
-        use Format::*;
-        use control::TrackKind::*;
-        use tocentry::TocEntryKind::*;
-
-        let [this_entry, next_entry] = entries;
-        match (
-            format,
-            this_entry.kind(),
-            this_entry.track_kind(),
-            next_entry.kind(),
-            next_entry.track_kind(),
-        ) {
-            (B0000, Track, _, Track, _)
-            | (B0000, Track, _, Leadout, _)
-            | (B0010(_), FirstTrackInfo, Audio, LastTrackInfo, Audio)
-            | (B0010(_), LastTrackInfo, Audio, Track, Audio)
-            | (B0010(_), Track, Audio, Track, Audio)
-            | (B0010(_), Track, Audio, Leadout, Audio)
-            | (B0010(_), FirstTrackInfo, Data, LastTrackInfo, Data)
-            | (B0010(_), LastTrackInfo, Data, Track, Data)
-            | (B0010(_), Track, Data, Track, Data)
-            | (B0010(_), Track, Data, Leadout, Data)
-            | (B0010(_), Leadout, _, Unknown, _)
-            | (B0010(_), Unknown, _, Unknown, _)
-            | (B0010(_), Unknown, _, FirstTrackInfo, _) => Ok(()),
-            _ => Err(InvalidOrder::new(&format, this_entry, next_entry)),
-        }
-    }
 }
 
 /// Whether only the final leadout is present, or leadouts are available for every session.
@@ -189,24 +163,28 @@ impl TryFrom<&TocEntries> for Toc {
         let audio = entries
             .iter()
             .filter_audio()
-            .filter_map(TocEntry::trackentry)
-            .map(TrackEntry::start)
+            .filter_tracks()
+            .filter_map(TocEntry::start)
             .map(Frame::cast)
             .collect();
+
         let data = entries
             .iter()
-            .rev()
             .filter_data()
-            .filter_map(TocEntry::trackentry)
-            .map(TrackEntry::start)
-            .find_map(Frame::cast);
+            .filter_tracks()
+            .filter_map(TocEntry::start)
+            .map(Frame::cast)
+            .next();
+
         let leadout = entries
             .iter()
             .rev()
-            .filter_map(TocEntry::leadoutentry)
-            .map(LeadoutEntry::start)
-            .find_map(Frame::cast)
+            .filter_leadouts()
+            .filter_map(TocEntry::start)
+            .map(Frame::cast)
+            .next()
             .ok_or(TocError::NotFound)?;
+
         Ok(Toc::from_parts(audio, data, leadout)?)
     }
 }
@@ -214,140 +192,92 @@ impl TryFrom<&TocEntries> for Toc {
 impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
     fn from_iter<I: IntoIterator<Item = TocEntry>>(iter: I) -> Self {
         let _span = tracing::debug_span!("FromIterator<TocEntry> for Result<TocEntries, TocError>");
-        use tocentry::FirstLast::*;
+        // use tocentry::FirstLast::*;
 
-        let mut entries: Vec<_> = iter.into_iter().collect();
+        let mut entries: Vec<_> = iter
+            .into_iter()
+            .filter(|entry| entry.point() != Point::ZERO)
+            .collect();
 
         (!entries.is_empty()).ok_or(TocError::NotFound)?;
 
         // INVARIANT: all tracks are expected to be sorted
         entries.try_sort().map_err(|_| TocError::MultipleDiscs)?;
 
-        if let Some(first_audio_info) = entries
-            .iter()
-            .filter_audio()
-            .filter_map(TocEntry::infoentry)
-            .find(|e| matches!(e.info_type(), First))
-        {
-            let first_audio_found = entries
-                .iter()
-                .filter_audio()
-                .filter_map(TocEntry::trackentry)
-                .map(TrackEntry::trackno)
-                .next();
-            (Some(first_audio_info.trackno()) == first_audio_found).ok_or(
-                TocError::InfoMismatch {
-                    entry: *first_audio_info,
-                    found: first_audio_found,
-                },
-            )?;
-        }
+        // We can rely on PartialOrd for TocEntry to ensure that all entries are the same format
+        let format = entries
+            .first()
+            .map(TocEntry::format)
+            .ok_or(TocError::NotFound)?;
 
-        if let Some(last_audio_info) = entries
-            .iter()
-            .rev()
-            .filter_audio()
-            .filter_map(TocEntry::infoentry)
-            .find(|e| matches!(e.info_type(), Last))
-        {
-            let last_audio_found = entries
-                .iter()
-                .rev()
-                .filter_audio()
-                .filter_map(TocEntry::trackentry)
-                .map(TrackEntry::trackno)
-                .next();
-            (Some(last_audio_info.trackno()) == last_audio_found).ok_or(
-                TocError::InfoMismatch {
-                    entry: *last_audio_info,
-                    found: last_audio_found,
-                },
-            )?;
-        }
-
-        if let Some(first_data_info) = entries
-            .iter()
-            .filter_data()
-            .filter_map(TocEntry::infoentry)
-            .find(|e| matches!(e.info_type(), First))
-        {
-            let first_data_found = entries
-                .iter()
-                .filter_data()
-                .filter_map(TocEntry::trackentry)
-                .map(TrackEntry::trackno)
-                .next();
-            (Some(first_data_info.trackno()) == first_data_found).ok_or(
-                TocError::InfoMismatch {
-                    entry: *first_data_info,
-                    found: first_data_found,
-                },
-            )?;
-        }
-
-        if let Some(last_data_info) = entries
-            .iter()
-            .rev()
-            .filter_data()
-            .filter_map(TocEntry::infoentry)
-            .find(|e| matches!(e.info_type(), Last))
-        {
-            let last_data_found = entries
-                .iter()
-                .rev()
-                .filter_data()
-                .filter_map(TocEntry::trackentry)
-                .map(TrackEntry::trackno)
-                .next();
-            (Some(last_data_info.trackno()) == last_data_found).ok_or(TocError::InfoMismatch {
-                entry: *last_data_info,
-                found: last_data_found,
-            })?;
-        }
-
-        let has_entries_without_session = entries
-            .iter()
-            .map(|entry| entry.session())
-            .find(Option::is_none)
-            .is_some();
-        let has_session_info = entries
-            .iter()
-            .map(|entry| entry.session())
-            .find(Option::is_some)
-            .is_some();
-
-        (has_session_info != has_entries_without_session)
-            .ok_or(TocError::InconsistentSessionInfo)?;
-
-        let sessions = has_session_info
-            .then(|| entries.iter().map(|entry| entry.session()).dedup().count())
-            .and_then(NonZeroUsize::new);
-
-        let leadout_count = entries.iter().filter_map(TocEntry::leadoutentry).count();
-
-        let format = match (sessions, leadout_count) {
-            (None, 1) => Format::B0000,
-            (None, leadouts) => {
-                return Err(TocError::LeadoutMismatch {
+        match format {
+            Format::B0000 => {
+                let leadout_count = entries.iter().filter_leadouts().count();
+                (leadout_count == 1).ok_or(TocError::LeadoutMismatch {
                     sessions: None,
-                    leadouts,
-                });
-            }
-            (Some(session_count), leadouts) if session_count.get() == leadouts => {
-                Format::B0010(session_count)
-            }
-            (Some(_), leadouts) => {
-                return Err(TocError::LeadoutMismatch { sessions, leadouts });
-            }
-        };
+                    leadouts: leadout_count,
+                })?;
 
-        entries
-            .iter()
-            .map_windows(|entries| TocEntries::well_sorted(format, entries))
-            .try_for_each(|x| x)?;
+                let last_track_kind = entries
+                    .iter()
+                    .rev()
+                    .filter_tracks()
+                    .next()
+                    .map(Ctrl::track_kind);
+                let leadout_kind = entries
+                    .iter()
+                    .filter_leadouts()
+                    .next()
+                    .map(Ctrl::track_kind);
+                (last_track_kind == leadout_kind).ok_or(TocError::NotFound)?;
+            }
+            Format::B0010(_) => {
+                for session in entries.chunk_by(|this, next| this.session() == next.session()) {
+                    let mut session_entries = session.iter();
 
-        let tocentries = TocEntries { entries, format };
+                    let first_track_info = session_entries
+                        .next()
+                        .filter(|&entry| matches!(entry.point().kind(), PointKind::FirstTrackInfo))
+                        .ok_or(TocError::NotFound)?;
 
-        Ok(tocentries)
+                    let last_track_info = session_entries
+                        .next()
+                        .filter(|&entry| matches!(entry.point().kind(), PointKind::LastTrackInfo))
+                        .ok_or(TocError::NotFound)?;
+
+                    let first_track = session_entries
+                        .next()
+                        .filter(|&entry| matches!(entry.point().kind(), PointKind::Normal(_)))
+                        .ok_or(TocError::NotFound)?;
+
+                    let mut reversed = session_entries.rev();
+
+                    let _leadout = reversed
+                        .find(|&entry| matches!(entry.point().kind(), PointKind::LeadOut))
+                        .ok_or(TocError::NotFound)?;
+
+                    let last_track = reversed
+                        .next()
+                        .filter(|&entry| matches!(entry.point().kind(), PointKind::Normal(_)))
+                        .unwrap_or(first_track);
+
+                    (first_track_info.trackno() == first_track.trackno()).ok_or(
+                        TocError::InfoMismatch {
+                            entry: *first_track_info,
+                            found: *first_track,
+                        },
+                    )?;
+
+                    (last_track_info.trackno() == last_track.trackno()).ok_or(
+                        TocError::InfoMismatch {
+                            entry: *last_track_info,
+                            found: *last_track,
+                        },
+                    )?;
+                }
+            }
+        }
+
+        Ok(TocEntries { entries, format })
     }
 }

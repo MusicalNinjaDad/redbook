@@ -12,7 +12,7 @@ use std::{
 
 use derive_more::Display;
 
-use crate::{error::RedbookError, toc::tocentry::FirstLast};
+use crate::error::RedbookError;
 
 /// POINT field identifiers used by READ TOC/PMA format 0b0000 (MMC-3, section 5.23.2)
 mod b0000 {
@@ -105,6 +105,9 @@ impl super::tocentries::Format {
 pub struct Point(pub(crate) u8);
 
 impl Point {
+    /// A `0x00` point value (sometimes provided as a filler entry for "copy protection")
+    pub const ZERO: Self = Self(0);
+
     /// Whether this is a "normal" track number, i.e. convertible to a [`TrackNo`] (1..=99)
     pub const fn is_normal(&self) -> bool {
         TrackNo::checked_new(self.0).is_some()
@@ -117,24 +120,8 @@ impl Point {
     /// - The value depends on the READ TOC format (0b0000 vs 0b0010); the two are deliberately
     ///   not distinguished here. Format 0b0011 (PMA, CD-R/CD-RW only) is a non-goal for this
     ///   audio-focussed crate.
-    pub const fn is_leadin(&self) -> bool {
+    pub const fn is_leadout(&self) -> bool {
         self.0 == b0000::LEADOUT_TRACK_ID.0 || self.0 == b0010::LEADOUT_TRACK_ID.0
-    }
-
-    /// Whether this is a track-info POINT code: [`b0010::FIRST_TRACK_ID`] (0xA0) or
-    /// [`b0010::LAST_TRACK_ID`] (0xA1). See [`info_kind()`][Self::info_kind] for which one.
-    pub const fn is_info(&self) -> bool {
-        self.info_kind().is_some()
-    }
-
-    /// The track-info kind of this POINT: `Some(First)` for [`b0010::FIRST_TRACK_ID`],
-    /// `Some(Last)` for [`b0010::LAST_TRACK_ID`], `None` for any other value
-    pub const fn info_kind(&self) -> Option<FirstLast> {
-        match self.0 {
-            p if p == b0010::FIRST_TRACK_ID.0 => Some(FirstLast::First),
-            p if p == b0010::LAST_TRACK_ID.0 => Some(FirstLast::Last),
-            _ => None,
-        }
     }
 
     /// The kind of this POINT value
@@ -142,11 +129,11 @@ impl Point {
         use PointKind::*;
 
         match self.0 {
-            _ if self.is_leadin() => LeadIn,
+            _ if self.is_leadout() => LeadOut,
             p if p == b0010::FIRST_TRACK_ID.0 => FirstTrackInfo,
             p if p == b0010::LAST_TRACK_ID.0 => LastTrackInfo,
-            _ if self.is_normal() => Normal,
-            _ => Unknown,
+            p if let Some(trackno) = TrackNo::checked_new(p) => Normal(trackno),
+            _ => Unknown(self.0),
         }
     }
 
@@ -163,9 +150,15 @@ impl Point {
 // Point - const comparison & conversion ops
 // ==========================================
 
+/// `Point`s compare in the following order:
+/// - First track info (0xA0)
+/// - Last track info (0xA1)
+/// - Track 1 ... Track 99
+/// - Lead out (0xA2 / 0xAA) (both forms compare equal)
+/// - Others in numerical order
 const impl Ord for Point {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.0.cmp(&other.0)
+        self.kind().cmp(&other.kind())
     }
 }
 
@@ -215,19 +208,22 @@ const impl From<u8> for Point {
 ///
 /// Returned by [`Point::kind`]. Extensible in future, e.g. with ADR 5 (recordable disc)
 /// related values.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Display)]
+///
+/// Ordering gives ordering for Point & therefore also TocEntry
+#[derive(Debug, Clone, Copy, Display, Hash)]
+#[derive_const(PartialEq, Eq, PartialOrd, Ord)]
 pub enum PointKind {
-    /// A "normal" track number, i.e. 1..=[`TrackNo::MAX`]
-    Normal,
-    /// The lead-in/lead-out POINT code: [`b0000::LEADOUT_TRACK_ID`] (0xAA) or
-    /// [`b0010::LEADOUT_TRACK_ID`] (0xA2), not distinguished
-    LeadIn,
     /// The first track number of a session: [`b0010::FIRST_TRACK_ID`] (0xA0)
     FirstTrackInfo,
     /// The last track number of a session: [`b0010::LAST_TRACK_ID`] (0xA1)
     LastTrackInfo,
+    /// A "normal" track number, i.e. 1..=[`TrackNo::MAX`]
+    Normal(TrackNo),
+    /// The lead-in/lead-out POINT code: [`b0000::LEADOUT_TRACK_ID`] (0xAA) or
+    /// [`b0010::LEADOUT_TRACK_ID`] (0xA2), not distinguished
+    LeadOut,
     /// Any other, unrecognised POINT value
-    Unknown,
+    Unknown(u8),
 }
 
 /// A valid track number: always within 1..=[`TrackNo::MAX`] (1..=99).
@@ -517,9 +513,7 @@ mod tests {
         const NE: bool = ONE != TrackNo::strict_new(2);
         const LT: bool = ONE < MAX;
         const LEADIN_KIND: PointKind = Point(0xAA).kind();
-        const LEADIN_IS_LEADIN: bool = b0000::LEADOUT_TRACK_ID.is_leadin();
-        const A0_IS_INFO: bool = b0010::FIRST_TRACK_ID.is_info();
-        const A0_INFO_KIND: Option<FirstLast> = b0010::FIRST_TRACK_ID.info_kind();
+        const LEADIN_IS_LEADIN: bool = b0000::LEADOUT_TRACK_ID.is_leadout();
 
         // cross-check the const-evaluated values against runtime evaluation
         let one = TrackNo::strict_new(1);
@@ -532,48 +526,40 @@ mod tests {
         assert_eq!(NE, one != TrackNo::strict_new(2));
         assert_eq!(LT, one < TrackNo::MAX);
         assert_eq!(LEADIN_KIND, Point(0xAA).kind());
-        assert_eq!(LEADIN_IS_LEADIN, b0000::LEADOUT_TRACK_ID.is_leadin());
-        assert_eq!(A0_IS_INFO, b0010::FIRST_TRACK_ID.is_info());
-        assert_eq!(A0_INFO_KIND, Some(FirstLast::First));
+        assert_eq!(LEADIN_IS_LEADIN, b0000::LEADOUT_TRACK_ID.is_leadout());
     }
 
     #[rstest]
-    #[case(Point(0x00), false, false, false, None, PointKind::Unknown)]
-    #[case(Point(0x01), true, false, false, None, PointKind::Normal)]
-    #[case(Point(42), true, false, false, None, PointKind::Normal)]
-    #[case(Point(99), true, false, false, None, PointKind::Normal)]
-    #[case(Point(100), false, false, false, None, PointKind::Unknown)]
-    #[case(b0000::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadIn)]
-    #[case(b0010::LEADOUT_TRACK_ID, false, true, false, None, PointKind::LeadIn)]
-    #[case(
-        b0010::FIRST_TRACK_ID,
-        false,
-        false,
-        true,
-        Some(FirstLast::First),
-        PointKind::FirstTrackInfo
-    )]
-    #[case(
-        b0010::LAST_TRACK_ID,
-        false,
-        false,
-        true,
-        Some(FirstLast::Last),
-        PointKind::LastTrackInfo
-    )]
-    #[case(Point(0xB0), false, false, false, None, PointKind::Unknown)]
+    #[case(Point(0x00), false, false, PointKind::Unknown(0))]
+    #[case(Point(0x01), true, false, PointKind::Normal(TrackNo::strict_new(1)))]
+    #[case(Point(42), true, false, PointKind::Normal(TrackNo::strict_new(42)))]
+    #[case(Point(99), true, false, PointKind::Normal(TrackNo::strict_new(99)))]
+    #[case(Point(100), false, false, PointKind::Unknown(100))]
+    #[case(b0000::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
+    #[case(b0010::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
+    #[case(b0010::FIRST_TRACK_ID, false, false, PointKind::FirstTrackInfo)]
+    #[case(b0010::LAST_TRACK_ID, false, false, PointKind::LastTrackInfo)]
+    #[case(Point(0xB0), false, false, PointKind::Unknown(0xB0))]
     fn point_classification(
         #[case] point: Point,
         #[case] is_normal: bool,
         #[case] is_leadin: bool,
-        #[case] is_info: bool,
-        #[case] info_kind: Option<FirstLast>,
         #[case] kind: PointKind,
     ) {
         assert_eq!(point.is_normal(), is_normal);
-        assert_eq!(point.is_leadin(), is_leadin);
-        assert_eq!(point.is_info(), is_info);
-        assert_eq!(point.info_kind(), info_kind);
+        assert_eq!(point.is_leadout(), is_leadin);
         assert_eq!(point.kind(), kind);
+    }
+
+    #[test]
+    fn leadout_after_track() {
+        let leadout = b0010::LEADOUT_TRACK_ID;
+        let track = Point(1);
+        assert!(leadout > track);
+
+        let mut toc = [leadout, track];
+        toc.sort();
+        assert_eq!(toc[0], track);
+        assert_eq!(toc[1], leadout);
     }
 }

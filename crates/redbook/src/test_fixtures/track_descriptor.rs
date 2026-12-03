@@ -12,7 +12,7 @@ use tracing_result::Trace;
 use crate::{
     TocEntries,
     error::RedbookError,
-    toc::{Msf, Point, TocEntry, control::Control, tocentry::RawTocEntry},
+    toc::{Msf, Point, TocEntry, control::Control},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -118,7 +118,7 @@ impl TryFrom<TrackDescriptor> for TocEntry {
                 "TOC entry has invalid session number 0",
             )
         })?;
-        Option::<TocEntry>::from(RawTocEntry::new(
+        Option::<TocEntry>::from(TocEntry::new(
             Some(session),
             d.adr(),
             d.control(),

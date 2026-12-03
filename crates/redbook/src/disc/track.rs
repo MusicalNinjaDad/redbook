@@ -5,7 +5,7 @@ use std::fmt::Display;
 use crate::{
     Frame,
     disc::error::InvalidToc,
-    toc::{Msf, TrackNo, tocentry::TrackEntry},
+    toc::{Msf, TrackNo},
 };
 
 #[derive(Debug, Copy, Clone, PartialEq)]
@@ -101,14 +101,6 @@ impl<'meta> Track<'meta> {
     /// Returns a reference to the MusicBrainz track metadata, if available.
     pub fn meta(&self) -> Option<&'meta musicbrainz_rs::entity::release::Track> {
         self.meta
-    }
-}
-
-impl PartialEq<TrackEntry> for Track<'_> {
-    fn eq(&self, track_entry: &TrackEntry) -> bool {
-        track_entry.is_audio_track()
-            && (self.trackno == track_entry.trackno())
-            && (self.start == track_entry.start())
     }
 }
 
