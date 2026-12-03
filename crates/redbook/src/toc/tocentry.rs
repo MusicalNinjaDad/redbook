@@ -155,7 +155,11 @@ impl TocEntry {
     pub fn trackno(&self) -> Option<TrackNo> {
         use super::PointKind::*;
         match self.point.kind() {
-            Normal(_) | FirstTrackInfo | LastTrackInfo => self.point.try_into().ok(),
+            Normal(trackno) => Some(trackno),
+            FirstTrackInfo | LastTrackInfo => {
+                let (m,_s,_f) = self.pmsf.as_u8s();
+                TrackNo::checked_new(m)
+            },
             _ => None,
         }
     }

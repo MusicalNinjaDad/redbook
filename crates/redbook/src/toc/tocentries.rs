@@ -265,6 +265,9 @@ impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
                         .ok_or(TocError::NotFound)?;
                     dbg!(&last_track);
 
+                    dbg!(first_track_info.trackno());
+                    dbg!(first_track.trackno());
+
                     (first_track_info.trackno() == first_track.trackno()).ok_or(
                         TocError::InfoMismatch {
                             entry: *first_track_info,
