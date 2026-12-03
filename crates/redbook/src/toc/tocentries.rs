@@ -56,7 +56,7 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
     /// - When the next entry is a data track, the fixed offset between audio & data sessions is
     ///   subtracted from the duration.
     fn filter_map_tracks(self) -> impl Iterator<Item = Track<'static>> {
-        self.filter(|entry| entry.is_track() || entry.is_leadout())
+        self.filter(|entry| entry.point().is_normal() || entry.point().is_leadout())
             // .filter_map_windows() does not exist.
             // `map().flatten()` is equivalent - see example in docs for `flatten()`
             .map_windows(|[this_track, next_track]| {

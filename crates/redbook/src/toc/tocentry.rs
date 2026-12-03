@@ -2,10 +2,13 @@
 
 use std::num::NonZeroU8;
 
-use crate::toc::{
-    Msf, Point,
-    control::{Control, Ctrl},
-    tocentries::Format,
+use crate::{
+    Frame,
+    toc::{
+        Msf, Point,
+        control::{Control, Ctrl},
+        tocentries::Format,
+    },
 };
 
 /// A raw, not-yet-classified TOC entry: the fields of a Q sub-channel / READ TOC track descriptor,
@@ -125,6 +128,23 @@ impl TocEntry {
         match self.session {
             Some(n) => Format::B0010(n.into()),
             None => Format::B0000,
+        }
+    }
+
+    /// Whether this describes an audio track
+    pub fn is_audio_track(&self) -> bool {
+        self.point.is_normal() && self.is_audio()
+    }
+
+    /// The starting frame, where meaningful
+    ///
+    /// - `Some(TrackNo)` for Tracks & Leadouts
+    /// - `None` for First/Last track info & other
+    pub fn start(&self) -> Option<Frame> {
+        use super::PointKind::*;
+        match self.point.kind() {
+            Normal(_) | LeadOut => Some(self.pmsf.into()),
+            _ => None,
         }
     }
 }
