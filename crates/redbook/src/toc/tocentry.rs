@@ -187,9 +187,6 @@ impl PartialOrd for TocEntry {
             pmsf,
         } = self;
 
-        // TODO some sort of validation of other fields
-
-        // TODO validate PartialEq for Point puts TrackInfos first
         match (self.format(), other.format()) {
             (B0000, B0000) => match (point.cmp(&other.point), pmsf.cmp(&other.pmsf)) {
                 (Less, Less) => Some(Less),
