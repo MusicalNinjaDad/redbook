@@ -133,7 +133,7 @@ impl Point {
             p if p == b0010::FIRST_TRACK_ID.0 => FirstTrackInfo,
             p if p == b0010::LAST_TRACK_ID.0 => LastTrackInfo,
             p if let Some(trackno) = TrackNo::checked_new(p) => Normal(trackno),
-            _ => Unknown(*self),
+            _ => Unknown(self.0),
         }
     }
 
@@ -158,32 +158,7 @@ impl Point {
 /// - Others in numerical order
 const impl Ord for Point {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        use PointKind::*;
-        use std::cmp::Ordering::*;
-
-        match (self.kind(), other.kind()) {
-            (FirstTrackInfo, FirstTrackInfo) => Equal,
-            (FirstTrackInfo, _) => Less,
-
-            (LastTrackInfo, FirstTrackInfo) => Greater,
-            (LastTrackInfo, LastTrackInfo) => Equal,
-            (LastTrackInfo, _) => Less,
-
-            (Normal(_), FirstTrackInfo) => Greater,
-            (Normal(_), LastTrackInfo) => Greater,
-            (Normal(s), Normal(o)) => s.cmp(&o),
-            (Normal(_), LeadOut) => Less,
-            (Normal(_), Unknown(_)) => Less,
-
-            (LeadOut, FirstTrackInfo) => Greater,
-            (LeadOut, LastTrackInfo) => Greater,
-            (LeadOut, Normal(_)) => Greater,
-            (LeadOut, LeadOut) => Equal,
-            (LeadOut, Unknown(_)) => Less,
-
-            (Unknown(s), Unknown(o)) => s.cmp(&o),
-            (Unknown(_), _) => Greater,
-        }
+        self.kind().cmp(&other.kind())
     }
 }
 
@@ -233,19 +208,22 @@ const impl From<u8> for Point {
 ///
 /// Returned by [`Point::kind`]. Extensible in future, e.g. with ADR 5 (recordable disc)
 /// related values.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Display)]
+///
+/// Ordering gives ordering for Point & therefore also TocEntry
+#[derive(Debug, Clone, Copy, Display, Hash)]
+#[derive_const(PartialEq, Eq, PartialOrd, Ord)]
 pub enum PointKind {
+    /// The first track number of a session: [`b0010::FIRST_TRACK_ID`] (0xA0)
+    FirstTrackInfo,
+    /// The last track number of a session: [`b0010::LAST_TRACK_ID`] (0xA1)
+    LastTrackInfo,
     /// A "normal" track number, i.e. 1..=[`TrackNo::MAX`]
     Normal(TrackNo),
     /// The lead-in/lead-out POINT code: [`b0000::LEADOUT_TRACK_ID`] (0xAA) or
     /// [`b0010::LEADOUT_TRACK_ID`] (0xA2), not distinguished
     LeadOut,
-    /// The first track number of a session: [`b0010::FIRST_TRACK_ID`] (0xA0)
-    FirstTrackInfo,
-    /// The last track number of a session: [`b0010::LAST_TRACK_ID`] (0xA1)
-    LastTrackInfo,
     /// Any other, unrecognised POINT value
-    Unknown(Point),
+    Unknown(u8),
 }
 
 /// A valid track number: always within 1..=[`TrackNo::MAX`] (1..=99).
@@ -552,16 +530,16 @@ mod tests {
     }
 
     #[rstest]
-    #[case(Point(0x00), false, false, PointKind::Unknown(Point(0)))]
+    #[case(Point(0x00), false, false, PointKind::Unknown(0))]
     #[case(Point(0x01), true, false, PointKind::Normal(TrackNo::strict_new(1)))]
     #[case(Point(42), true, false, PointKind::Normal(TrackNo::strict_new(42)))]
     #[case(Point(99), true, false, PointKind::Normal(TrackNo::strict_new(99)))]
-    #[case(Point(100), false, false, PointKind::Unknown(Point(100)))]
+    #[case(Point(100), false, false, PointKind::Unknown(100))]
     #[case(b0000::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
     #[case(b0010::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
     #[case(b0010::FIRST_TRACK_ID, false, false, PointKind::FirstTrackInfo)]
     #[case(b0010::LAST_TRACK_ID, false, false, PointKind::LastTrackInfo)]
-    #[case(Point(0xB0), false, false, PointKind::Unknown(Point(0xB0)))]
+    #[case(Point(0xB0), false, false, PointKind::Unknown(0xB0))]
     fn point_classification(
         #[case] point: Point,
         #[case] is_normal: bool,

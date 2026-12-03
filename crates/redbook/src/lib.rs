@@ -41,6 +41,7 @@
 #![cfg_attr(unstable_try_blocks_heterogeneous, feature(try_blocks_heterogeneous))]
 #![cfg_attr(all(test, unstable_fn_traits), feature(fn_traits))]
 #![cfg_attr(all(test, unstable_offset_of_slice), feature(offset_of_slice))]
+#![feature(derive_const)]
 
 //! A load of glue for working with CDDA CD digital audio as per RedBook (IEC 60908:1999)
 //!
