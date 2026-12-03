@@ -167,6 +167,12 @@ impl Ctrl for TocEntry {
     }
 }
 
+impl Ctrl for &TocEntry {
+    fn control(&self) -> Control {
+        self.control
+    }
+}
+
 /// [`TocEntry`]s are ordered as follows:
 /// - Session 1 (format b0010)
 ///     - First track info

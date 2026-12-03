@@ -1,7 +1,7 @@
 //! Provides [`TocEntries`] the primary view of a Table of Contents with all data which can be
 //! provided by SCSI MMC calls
 
-use std::{num::NonZeroUsize, slice};
+use std::{num::NonZeroUsize, ops::Deref, slice};
 
 use cdtoc::Toc;
 use itertools::Itertools;
@@ -47,6 +47,16 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
     /// Keep only entries with a data control code, via [`Ctrl::is_data`].
     fn filter_data(self) -> impl Iterator<Item = &'e TocEntry> {
         self.filter(|entry| entry.is_data())
+    }
+
+    /// Keep only entries which represent normal tracks (Point 1..99)
+    fn filter_tracks(self) -> impl Iterator<Item = &'e TocEntry> {
+        self.filter(|&entry| entry.point().is_normal())
+    }
+
+    /// Keep only entries which represent leadouts (Point 0xA2 / 0xAA)
+    fn filter_leadouts(self) -> impl Iterator<Item = &'e TocEntry> {
+        self.filter(|&entry| entry.point().is_leadout())
     }
 
     /// Map consecutive track / lead-out entries to [`Track`]s with audio tracks only, where the
@@ -189,24 +199,28 @@ impl TryFrom<&TocEntries> for Toc {
         let audio = entries
             .iter()
             .filter_audio()
-            .filter_map(TocEntry::trackentry)
-            .map(TrackEntry::start)
+            .filter_tracks()
+            .filter_map(TocEntry::start)
             .map(Frame::cast)
             .collect();
+
         let data = entries
             .iter()
-            .rev()
             .filter_data()
-            .filter_map(TocEntry::trackentry)
-            .map(TrackEntry::start)
-            .find_map(Frame::cast);
+            .filter_tracks()
+            .filter_map(TocEntry::start)
+            .map(Frame::cast)
+            .next();
+
         let leadout = entries
             .iter()
             .rev()
-            .filter_map(TocEntry::leadoutentry)
-            .map(LeadoutEntry::start)
-            .find_map(Frame::cast)
+            .filter_leadouts()
+            .filter_map(TocEntry::start)
+            .map(Frame::cast)
+            .next()
             .ok_or(TocError::NotFound)?;
+
         Ok(Toc::from_parts(audio, data, leadout)?)
     }
 }
