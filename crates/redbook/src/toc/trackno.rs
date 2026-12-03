@@ -12,7 +12,7 @@ use std::{
 
 use derive_more::Display;
 
-use crate::{error::RedbookError};
+use crate::error::RedbookError;
 
 /// POINT field identifiers used by READ TOC/PMA format 0b0000 (MMC-3, section 5.23.2)
 mod b0000 {
@@ -165,7 +165,32 @@ impl Point {
 
 const impl Ord for Point {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.0.cmp(&other.0)
+        use PointKind::*;
+        use std::cmp::Ordering::*;
+
+        match (self.kind(), other.kind()) {
+            (FirstTrackInfo, FirstTrackInfo) => Equal,
+            (FirstTrackInfo, _) => Less,
+
+            (LastTrackInfo, FirstTrackInfo) => Greater,
+            (LastTrackInfo, LastTrackInfo) => Equal,
+            (LastTrackInfo, _) => Less,
+
+            (Normal(_), FirstTrackInfo) => Greater,
+            (Normal(_), LastTrackInfo) => Greater,
+            (Normal(s), Normal(o)) => s.cmp(&o),
+            (Normal(_), LeadOut) => Less,
+            (Normal(_), Unknown(_)) => Less,
+
+            (LeadOut, FirstTrackInfo) => Greater,
+            (LeadOut, LastTrackInfo) => Greater,
+            (LeadOut, Normal(_)) => Greater,
+            (LeadOut, LeadOut) => Equal,
+            (LeadOut, Unknown(_)) => Less,
+
+            (Unknown(s), Unknown(o)) => s.cmp(&o),
+            (Unknown(_), _) => Greater,
+        }
     }
 }
 
