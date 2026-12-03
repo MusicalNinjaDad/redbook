@@ -121,22 +121,6 @@ impl Point {
         self.0 == b0000::LEADOUT_TRACK_ID.0 || self.0 == b0010::LEADOUT_TRACK_ID.0
     }
 
-    /// Whether this is a track-info POINT code: [`b0010::FIRST_TRACK_ID`] (0xA0) or
-    /// [`b0010::LAST_TRACK_ID`] (0xA1). See [`info_kind()`][Self::info_kind] for which one.
-    pub const fn is_info(&self) -> bool {
-        self.info_kind().is_some()
-    }
-
-    /// The track-info kind of this POINT: `Some(First)` for [`b0010::FIRST_TRACK_ID`],
-    /// `Some(Last)` for [`b0010::LAST_TRACK_ID`], `None` for any other value
-    pub const fn info_kind(&self) -> Option<FirstLast> {
-        match self.0 {
-            p if p == b0010::FIRST_TRACK_ID.0 => Some(FirstLast::First),
-            p if p == b0010::LAST_TRACK_ID.0 => Some(FirstLast::Last),
-            _ => None,
-        }
-    }
-
     /// The kind of this POINT value
     pub const fn kind(&self) -> PointKind {
         use PointKind::*;
