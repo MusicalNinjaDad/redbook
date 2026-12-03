@@ -105,6 +105,9 @@ impl super::tocentries::Format {
 pub struct Point(pub(crate) u8);
 
 impl Point {
+    /// A `0x00` point value (sometimes provided as a filler entry for "copy protection")
+    pub const ZERO: Self = Self(0);
+
     /// Whether this is a "normal" track number, i.e. convertible to a [`TrackNo`] (1..=99)
     pub const fn is_normal(&self) -> bool {
         TrackNo::checked_new(self.0).is_some()

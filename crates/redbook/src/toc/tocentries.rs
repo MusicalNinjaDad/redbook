@@ -7,7 +7,10 @@ use cdtoc::Toc;
 use itertools::Itertools;
 use try_partialord::TrySort;
 
-use crate::{disc::Track, toc::PointKind};
+use crate::{
+    disc::Track,
+    toc::{Point, PointKind},
+};
 
 use super::{
     Frame, TocError, TrackNo,
@@ -58,6 +61,7 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
     fn filter_leadouts(self) -> impl Iterator<Item = &'e TocEntry> {
         self.filter(|&entry| entry.point().is_leadout())
     }
+
     /// Map consecutive track / lead-out entries to [`Track`]s with audio tracks only, where the
     /// duration of each track is calculated from the start position of the next entry.
     ///
@@ -196,7 +200,10 @@ impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
         let _span = tracing::debug_span!("FromIterator<TocEntry> for Result<TocEntries, TocError>");
         // use tocentry::FirstLast::*;
 
-        let mut entries: Vec<_> = iter.into_iter().collect();
+        let mut entries: Vec<_> = iter
+            .into_iter()
+            .filter(|entry| entry.point() != Point::ZERO)
+            .collect();
 
         (!entries.is_empty()).ok_or(TocError::NotFound)?;
 
