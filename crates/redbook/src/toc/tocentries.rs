@@ -64,7 +64,7 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
 
                 let mut duration = next_track.start()?.saturating_sub(this_track.start()?);
 
-                if next_track.is_data_track() {
+                if next_track.is_data() {
                     duration = duration.saturating_sub(TocEntries::OFFSET_BEFORE_DATA)
                 }
 
