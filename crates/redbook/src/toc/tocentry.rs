@@ -5,7 +5,7 @@ use std::num::NonZeroU8;
 use crate::{
     Frame, TrackNo,
     toc::{
-        Msf, Point, PointKind,
+        Msf, Point,
         control::{Control, Ctrl},
         tocentries::Format,
     },
@@ -157,9 +157,9 @@ impl TocEntry {
         match self.point.kind() {
             Normal(trackno) => Some(trackno),
             FirstTrackInfo | LastTrackInfo => {
-                let (m,_s,_f) = self.pmsf.as_u8s();
+                let (m, _s, _f) = self.pmsf.as_u8s();
                 TrackNo::checked_new(m)
-            },
+            }
             _ => None,
         }
     }

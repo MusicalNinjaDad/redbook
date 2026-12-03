@@ -1,10 +1,9 @@
 //! Provides [`TocEntries`] the primary view of a Table of Contents with all data which can be
 //! provided by SCSI MMC calls
 
-use std::{num::NonZeroUsize, ops::Deref, slice};
+use std::{num::NonZeroUsize, slice};
 
 use cdtoc::Toc;
-use itertools::Itertools;
 use try_partialord::TrySort;
 
 use crate::{
@@ -12,12 +11,7 @@ use crate::{
     toc::{Point, PointKind},
 };
 
-use super::{
-    Frame, TocError, TrackNo,
-    control::{self, Ctrl},
-    error::InvalidOrder,
-    tocentry::{self, TocEntry},
-};
+use super::{Frame, TocError, TrackNo, control::Ctrl, tocentry::TocEntry};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 /// A collection of [`TocEntry`]s, neatly grouped and sorted.
@@ -210,17 +204,11 @@ impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
         // INVARIANT: all tracks are expected to be sorted
         entries.try_sort().map_err(|_| TocError::MultipleDiscs)?;
 
-        dbg!(&entries);
-
         // We can rely on PartialOrd for TocEntry to ensure that all entries are the same format
         let format = entries
             .first()
             .map(TocEntry::format)
             .ok_or(TocError::NotFound)?;
-
-        dbg!(&format);
-
-        dbg!(entries.first());
 
         match format {
             Format::B0000 => {
@@ -246,34 +234,32 @@ impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
             Format::B0010(_) => {
                 for session in entries.chunk_by(|this, next| this.session() == next.session()) {
                     let mut session_entries = session.iter();
+
                     let first_track_info = session_entries
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::FirstTrackInfo))
                         .ok_or(TocError::NotFound)?;
-                    dbg!(&first_track_info);
+
                     let last_track_info = session_entries
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::LastTrackInfo))
                         .ok_or(TocError::NotFound)?;
-                    dbg!(&last_track_info);
+
                     let first_track = session_entries
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::Normal(_)))
                         .ok_or(TocError::NotFound)?;
-                    dbg!(&first_track);
+
                     let mut reversed = session_entries.rev();
-                    let leadout = reversed
+
+                    let _leadout = reversed
                         .find(|&entry| matches!(entry.point().kind(), PointKind::LeadOut))
                         .ok_or(TocError::NotFound)?;
-                    dbg!(&leadout);
+
                     let last_track = reversed
                         .next()
                         .filter(|&entry| matches!(entry.point().kind(), PointKind::Normal(_)))
                         .unwrap_or(first_track);
-                    dbg!(&last_track);
-
-                    dbg!(first_track_info.trackno());
-                    dbg!(first_track.trackno());
 
                     (first_track_info.trackno() == first_track.trackno()).ok_or(
                         TocError::InfoMismatch {

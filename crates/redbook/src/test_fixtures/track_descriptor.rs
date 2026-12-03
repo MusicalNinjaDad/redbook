@@ -165,17 +165,14 @@ impl TryFrom<RawTocDescriptors> for TocEntries {
     type Error = io::Error;
 
     fn try_from(descriptors: RawTocDescriptors) -> Result<Self, Self::Error> {
-        let d = descriptors
+        descriptors
             .0
             .into_iter()
             .map(TrackDescriptor::from_bytes)
             .map(TocEntry::try_from)
             .collect::<io::Result<Vec<TocEntry>>>()?
-            .into_iter();
-        for entry in d.clone() {
-            dbg!(entry);
-        }
-        d.collect::<Result<_, crate::toc::TocError>>()
+            .into_iter()
+            .collect::<Result<_, crate::toc::TocError>>()
             .map_err(|error| error.into_io_error())
     }
 }
