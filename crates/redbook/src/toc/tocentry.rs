@@ -2,7 +2,11 @@
 
 use std::num::NonZeroU8;
 
-use crate::toc::{Msf, Point, control::{Control, Ctrl}, tocentries::Format};
+use crate::toc::{
+    Msf, Point,
+    control::{Control, Ctrl},
+    tocentries::Format,
+};
 
 /// A raw, not-yet-classified TOC entry: the fields of a Q sub-channel / READ TOC track descriptor,
 /// exactly as read from the disc.
@@ -170,23 +174,40 @@ impl Ctrl for TocEntry {
 impl PartialOrd for TocEntry {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         use Format::*;
-        
+        use std::cmp::Ordering::*;
+
         let Self {
             session,
-            adr,
-            control,
-            tno,
+            adr: _,
+            control: _,
+            tno: _,
             point,
-            msf,
-            zero,
+            msf: _,
+            zero: _,
             pmsf,
         } = self;
 
+        // TODO some sort of validation of other fields
+
+        // TODO validate PartialEq for Point puts TrackInfos first
         match (self.format(), other.format()) {
-            (B0000, B0000) => todo!(),
-            (B0000, B0010(_session)) => None,
-            (B0010(_session), B0000) => None,
-            (B0010(non_zero), B0010(_non_zero)) => todo!(),
+            (B0000, B0000) => match (point.cmp(&other.point), pmsf.cmp(&other.pmsf)) {
+                (Less, Less) => Some(Less),
+                (Equal, Equal) => Some(Equal),
+                (Greater, Greater) => Some(Greater),
+                _ => None,
+            },
+            (B0010(_), B0010(_)) => match (
+                session.cmp(&other.session),
+                point.cmp(&other.point),
+                pmsf.cmp(&other.pmsf),
+            ) {
+                (Less, Less, Less) => Some(Less),
+                (Equal, Equal, Equal) => Some(Equal),
+                (Greater, Greater, Greater) => Some(Greater),
+                _ => None,
+            },
+            _ => None,
         }
     }
 }
