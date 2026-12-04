@@ -42,28 +42,20 @@ use crate::{
     },
 };
 
-/// A raw, not-yet-classified TOC entry: the fields of a Q sub-channel / READ TOC track descriptor,
-/// exactly as read from the disc.
-///
-/// Classify into a higher-level [`TocEntry`] via `Option::<TocEntry>::from(raw)` — `None` means the
-/// entry is recognizably a track / lead-out / track-info entry but invalid.
-///
-/// For finer-grained control use [`RawTocEntry::kind`] to determine the entry kind, then the
-/// individual `TryFrom<RawTocEntry>` impls ([`TrackEntry`], [`LeadoutEntry`], [`InfoEntry`]) to
-/// extract the classified payload.
+/// A Table of Contents entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TocEntry {
     /// The session this entry relates to, if known (`NonZeroU8`: session numbers are 1-indexed)
     session: Option<NonZeroU8>,
-    /// The ADR (address mode) field of the Q sub-channel.
+    /// The ADR (address mode) field.
     adr: u8,
     /// The control code, identifying track type
     control: Control,
-    /// The track number this entry relates to (TNO field).
+    /// Expected to be 00
     tno: u8,
     /// The POINT field: a track number or a special code (e.g. 0xA0..=0xA2, 0xAA).
     point: Point,
-    /// The MSF (min, sec, frame) field.
+    /// The MSF (min, sec, frame) fields.
     msf: Msf,
     /// The "zero" byte of the track descriptor.
     zero: u8,
@@ -112,7 +104,7 @@ impl TocEntry {
         self.adr
     }
 
-    /// The track number this entry relates to (TNO field).
+    /// The TNO field - expected to be zero
     pub fn tno(&self) -> u8 {
         self.tno
     }
