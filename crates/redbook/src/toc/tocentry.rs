@@ -82,7 +82,7 @@ impl TocEntry {
         clippy::too_many_arguments,
         reason = "arguments mirror the fields of a raw READ TOC track descriptor one-to-one"
     )]
-    pub fn new(
+    pub const fn new(
         session: Option<NonZeroU8>,
         adr: u8,
         control: Control,
@@ -105,42 +105,42 @@ impl TocEntry {
     }
 
     /// The session this entry relates to, if known.
-    pub fn session(&self) -> Option<NonZeroU8> {
+    pub const fn session(&self) -> Option<NonZeroU8> {
         self.session
     }
 
     /// The ADR (address mode) field of the Q sub-channel.
-    pub fn adr(&self) -> u8 {
+    pub const fn adr(&self) -> u8 {
         self.adr
     }
 
     /// The TNO field - expected to be zero
-    pub fn tno(&self) -> u8 {
+    pub const fn tno(&self) -> u8 {
         self.tno
     }
 
     /// The POINT field: a track number or a special code (e.g. 0xA0..=0xA2, 0xAA).
-    pub fn point(&self) -> Point {
+    pub const fn point(&self) -> Point {
         self.point
     }
 
     /// The MSF (min, sec, frame) field.
-    pub fn msf(&self) -> Msf {
+    pub const fn msf(&self) -> Msf {
         self.msf
     }
 
     /// The "zero" byte of the track descriptor.
-    pub fn zero(&self) -> u8 {
+    pub const fn zero(&self) -> u8 {
         self.zero
     }
 
     /// The PMSF (point min, sec, frame) field: the payload data for POINT.
-    pub fn pmsf(&self) -> Msf {
+    pub const fn pmsf(&self) -> Msf {
         self.pmsf
     }
 
     /// Whether this is from a format b0000 or b0010 request, based upon the presence of a session number
-    pub fn format(&self) -> Format {
+    pub const fn format(&self) -> Format {
         match self.session {
             Some(n) => Format::B0010(n.into()),
             None => Format::B0000,
@@ -148,7 +148,7 @@ impl TocEntry {
     }
 
     /// Whether this describes an audio track
-    pub fn is_audio_track(&self) -> bool {
+    pub const fn is_audio_track(&self) -> bool {
         self.point.is_normal() && self.is_audio()
     }
 
@@ -156,7 +156,7 @@ impl TocEntry {
     ///
     /// - `Some(TrackNo)` for Tracks & Leadouts
     /// - `None` for First/Last track info & other
-    pub fn start(&self) -> Option<Frame> {
+    pub const fn start(&self) -> Option<Frame> {
         use super::PointKind::*;
         match self.point.kind() {
             Normal(_) | LeadOut => Some(self.pmsf.into()),
@@ -168,7 +168,7 @@ impl TocEntry {
     ///
     /// - `Some(TrackNo)` for Tracks & First/Last track info
     /// - `None` for Leadouts & other
-    pub fn trackno(&self) -> Option<TrackNo> {
+    pub const fn trackno(&self) -> Option<TrackNo> {
         use super::PointKind::*;
         match self.point.kind() {
             Normal(trackno) => Some(trackno),
@@ -181,13 +181,13 @@ impl TocEntry {
     }
 }
 
-impl Ctrl for TocEntry {
+const impl Ctrl for TocEntry {
     fn control(&self) -> Control {
         self.control
     }
 }
 
-impl Ctrl for &TocEntry {
+const impl Ctrl for &TocEntry {
     fn control(&self) -> Control {
         self.control
     }

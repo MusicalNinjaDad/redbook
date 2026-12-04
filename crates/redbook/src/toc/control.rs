@@ -56,7 +56,7 @@ pub enum TrackKind {
 }
 
 /// Contains a `Control` bitfield which can be queried
-pub trait Ctrl {
+pub const trait Ctrl {
     /// obtain the relevant Control bitfield
     fn control(&self) -> Control;
 
