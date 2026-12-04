@@ -275,20 +275,21 @@ impl PartialOrd for TocEntry {
 }
 
 #[cfg(test)]
+#[expect(clippy::arbitrary_source_item_ordering, reason = "order by point cmp")]
 mod tests {
     use super::*;
     use rstest::rstest;
     use std::cmp::Ordering::*;
 
-    const ONE_LEADOUT: TocEntry = TocEntry::new(
+    const ONE_FIRSTTRACK: TocEntry = TocEntry::new(
         Some(NonZeroU8::new(1).unwrap()),
         1,
         Control::empty(),
         0,
-        Point(0xA2),
+        Point(0xA0),
         Msf::ZERO,
         0,
-        Msf::new(40, 0, 0),
+        Msf::new(15, 0, 0),
     );
 
     const ONE_LASTTRACK: TocEntry = TocEntry::new(
@@ -313,6 +314,17 @@ mod tests {
         Msf::new(43, 0, 0),
     );
 
+    const ONE_LEADOUT: TocEntry = TocEntry::new(
+        Some(NonZeroU8::new(1).unwrap()),
+        1,
+        Control::empty(),
+        0,
+        Point(0xA2),
+        Msf::ZERO,
+        0,
+        Msf::new(40, 0, 0),
+    );
+
     const TWO_14: TocEntry = TocEntry::new(
         Some(NonZeroU8::new(2).unwrap()),
         1,
@@ -331,10 +343,13 @@ mod tests {
         assert_eq!(track.partial_cmp(&leadout), Some(Greater));
     }
 
-    #[test]
-    fn not_a_total_order() {
-        let left = ONE_LASTTRACK;
-        let right = ONE_14;
+    #[rstest]
+    #[case(ONE_FIRSTTRACK, ONE_14)]
+    #[case(ONE_LASTTRACK, ONE_LASTTRACK)]
+    #[case(ONE_LASTTRACK, ONE_LEADOUT)]
+    #[case(ONE_LASTTRACK, ONE_14)]
+    #[case(ONE_LASTTRACK, ONE_LEADOUT)]
+    fn not_a_total_order(#[case] left: TocEntry, #[case] right: TocEntry) {
         assert_eq!(left.partial_cmp(&right), None);
     }
 }
