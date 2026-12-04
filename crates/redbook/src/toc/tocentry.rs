@@ -143,7 +143,7 @@ impl TocEntry {
     /// Whether this is from a format b0000 or b0010 request, based upon the presence of a session number
     pub const fn format(&self) -> Format {
         match self.session {
-            Some(n) => Format::B0010(n.into()),
+            Some(_) => Format::B0010,
             None => Format::B0000,
         }
     }
@@ -188,7 +188,7 @@ impl TocEntry {
 
         match self.session.cmp(&other.session) {
             Equal => {
-                self.control == other.control
+                (self.session.is_none() || self.control == other.control)
                     && match (self.point.kind(), other.point.kind()) {
                         (FirstTrackInfo, FirstTrackInfo) => self == other,
                         (FirstTrackInfo, LastTrackInfo) => self.trackno().le(&other.trackno()),
@@ -217,7 +217,8 @@ impl TocEntry {
                     }
             }
 
-            session_cmp => match (self.point.kind(), other.point.kind()) {
+            session_cmp => {
+                match (self.point.kind(), other.point.kind()) {
                 (FirstTrackInfo, FirstTrackInfo)
                 | (FirstTrackInfo, LastTrackInfo)
                 | (FirstTrackInfo, Normal(_))
@@ -242,7 +243,7 @@ impl TocEntry {
                 | (LeadOut, LastTrackInfo)
                 | (_, Unknown(_))
                 | (Unknown(_), _) => true,
-            },
+            }},
         }
     }
 }
@@ -297,35 +298,11 @@ const impl Ctrl for &TocEntry {
 ///   Track Numbers, B0h, BFh"
 impl PartialOrd for TocEntry {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        use crate::toc::PointKind::*;
-        use Format::*;
-        use std::cmp::Ordering::*;
-
-        let Self {
-            session,
-            adr: _,
-            control,
-            tno: _,
-            point,
-            msf: _,
-            zero: _,
-            pmsf,
-        } = self;
-
-        match (self.format(), other.format()) {
-            (B0000, B0000) => match (point.cmp(&other.point), pmsf.cmp(&other.pmsf)) {
-                (Less, Less) => Some(Less),
-                (Equal, Equal) => Some(Equal),
-                (Greater, Greater) => Some(Greater),
-                _ => None,
-            },
-            (B0010(_), B0010(_)) => self.is_consistent(other).then(|| {
-                session
-                    .cmp(&other.session)
-                    .then_with(|| point.cmp(&other.point))
-            }),
-            _ => None,
-        }
+        ((self.format() == other.format()) && self.is_consistent(other)).then(|| {
+            self.session
+                .cmp(&other.session)
+                .then_with(|| self.point.cmp(&other.point))
+        })
     }
 }
 
@@ -395,6 +372,11 @@ mod tests {
     fn session1_leadout_ordered_before_session2_track() {
         let leadout = ONE_LEADOUT;
         let track = TWO_14;
+        let session_cmp = track.session.cmp(&leadout.session);
+        dbg!(session_cmp);
+        dbg!(track.start().cmp(&leadout.start()));
+        dbg!(track.start().cmp(&leadout.start()) == session_cmp);
+        dbg!(track.is_consistent(&leadout));
         assert_eq!(track.partial_cmp(&leadout), Some(Greater));
     }
 

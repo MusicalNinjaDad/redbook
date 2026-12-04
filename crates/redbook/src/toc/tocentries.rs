@@ -1,7 +1,7 @@
 //! Provides [`TocEntries`] the primary view of a Table of Contents with all data which can be
 //! provided by SCSI MMC calls
 
-use std::{num::NonZeroUsize, slice};
+use std::slice;
 
 use cdtoc::Toc;
 use try_partialord::TrySort;
@@ -135,7 +135,7 @@ pub enum Format {
     /// - Every session has a leadout available
     /// - Dedicated information entries are present for each session
     /// - Includes the number of sessions found
-    B0010(NonZeroUsize),
+    B0010,
 }
 
 impl<'entries> IntoIterator for &'entries TocEntries {
@@ -231,7 +231,7 @@ impl FromIterator<TocEntry> for Result<TocEntries, TocError> {
                     .map(Ctrl::track_kind);
                 (last_track_kind == leadout_kind).ok_or(TocError::NotFound)?;
             }
-            Format::B0010(_) => {
+            Format::B0010 => {
                 for session in entries.chunk_by(|this, next| this.session() == next.session()) {
                     let mut session_entries = session.iter();
 

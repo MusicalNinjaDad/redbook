@@ -60,7 +60,7 @@ impl super::tocentries::Format {
     pub fn leadout(&self) -> Point {
         match self {
             Self::B0000 => b0000::LEADOUT_TRACK_ID,
-            Self::B0010(_) => b0010::LEADOUT_TRACK_ID,
+            Self::B0010 => b0010::LEADOUT_TRACK_ID,
         }
     }
 
@@ -68,7 +68,7 @@ impl super::tocentries::Format {
     pub fn first_track_info(&self) -> Option<Point> {
         match self {
             Self::B0000 => None,
-            Self::B0010(_) => Some(b0010::FIRST_TRACK_ID),
+            Self::B0010 => Some(b0010::FIRST_TRACK_ID),
         }
     }
 
@@ -76,7 +76,7 @@ impl super::tocentries::Format {
     pub fn last_track_info(&self) -> Option<Point> {
         match self {
             Self::B0000 => None,
-            Self::B0010(_) => Some(b0010::LAST_TRACK_ID),
+            Self::B0010 => Some(b0010::LAST_TRACK_ID),
         }
     }
 }
