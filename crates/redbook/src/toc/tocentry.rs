@@ -302,6 +302,17 @@ mod tests {
         Msf::new(13, 0, 0),
     );
 
+    const ONE_14: TocEntry = TocEntry::new(
+        Some(NonZeroU8::new(1).unwrap()),
+        1,
+        Control::empty(),
+        0,
+        Point(14),
+        Msf::ZERO,
+        0,
+        Msf::new(43, 0, 0),
+    );
+
     const TWO_14: TocEntry = TocEntry::new(
         Some(NonZeroU8::new(2).unwrap()),
         1,
@@ -318,5 +329,12 @@ mod tests {
         let leadout = ONE_LEADOUT;
         let track = TWO_14;
         assert_eq!(track.partial_cmp(&leadout), Some(Greater));
+    }
+
+    #[test]
+    fn not_a_total_order() {
+        let left = ONE_LASTTRACK;
+        let right = ONE_14;
+        assert_eq!(left.partial_cmp(&right), None);
     }
 }
