@@ -277,30 +277,46 @@ impl PartialOrd for TocEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rstest::rstest;
     use std::cmp::Ordering::*;
+
+    const ONE_LEADOUT: TocEntry = TocEntry::new(
+        Some(NonZeroU8::new(1).unwrap()),
+        1,
+        Control::empty(),
+        0,
+        Point(0xA2),
+        Msf::ZERO,
+        0,
+        Msf::new(40, 0, 0),
+    );
+
+    const ONE_LASTTRACK: TocEntry = TocEntry::new(
+        Some(NonZeroU8::new(1).unwrap()),
+        1,
+        Control::empty(),
+        0,
+        Point(0xA1),
+        Msf::ZERO,
+        0,
+        Msf::new(13, 0, 0),
+    );
+
+    const TWO_14: TocEntry = TocEntry::new(
+        Some(NonZeroU8::new(2).unwrap()),
+        1,
+        Control::DATA_TRACK,
+        0,
+        Point(14),
+        Msf::ZERO,
+        0,
+        Msf::new(43, 0, 0),
+    );
 
     #[test]
     fn session1_leadout_ordered_before_session2_track() {
-        let track = TocEntry::new(
-            Some(NonZeroU8::new(1).unwrap()),
-            1,
-            Control::empty(),
-            0,
-            Point(0xA2),
-            Msf::ZERO,
-            0,
-            Msf::new(40, 0, 0),
-        );
-        let leadout = TocEntry::new(
-            Some(NonZeroU8::new(2).unwrap()),
-            1,
-            Control::DATA_TRACK,
-            0,
-            Point(14),
-            Msf::ZERO,
-            0,
-            Msf::new(43, 0, 0),
-        );
-        assert_eq!(track.partial_cmp(&leadout), Some(Less));
+        let leadout = ONE_LEADOUT;
+        let track = TWO_14;
+        assert_eq!(track.partial_cmp(&leadout), Some(Greater));
     }
 }
