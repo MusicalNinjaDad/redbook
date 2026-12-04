@@ -260,8 +260,8 @@ impl PartialOrd for TocEntry {
             ) {
                 (Less, _, Less, Less) if point.is_normal() && other.point.is_normal() => Some(Less),
                 (Less, _, _, _) => Some(Less),
-                (Equal, Equal, Equal, Equal) => Some(Equal),
                 (Equal, Equal, Less, Less) => Some(Less),
+                (Equal, Equal, Equal, Equal) => Some(Equal),
                 (Equal, Equal, Greater, Greater) => Some(Greater),
                 (Greater, _, Greater, Greater) if point.is_normal() && other.point.is_normal() => {
                     Some(Greater)
