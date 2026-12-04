@@ -48,10 +48,15 @@ use crate::{
 ///
 /// `TocEntry`s compare equal when *all fields* are equal - full equality.
 ///
-/// `TocEntry`s for a total order *when they are from a consistent set*. `PartialOrd` is implemented
-/// in two stages.
-/// - Firstly by `session` (equal `session`s also require equal `control`s)
-/// - `point`
+/// `TocEntry`s form a total order *when they are from a consistent set*, which can be validated
+/// with [`is_consistent()`][Self::is_consistent]. `PartialOrd` is implemented taking this into
+/// consideration and returns `None` when comparing inconsistent entries.
+/// 
+/// # TODO #272 Provide functionality for malformed TOCs
+/// - There are [well-documented cases][cdcopy-drm02] of deliberately inconsistent multi-session
+///   ToCs on commerical CDs.
+/// 
+/// [cdcopy-drm02]: https://jhalderm.com/pub/papers/cdcopy-drm02.pdf
 #[derive(Debug, Clone, Copy, Hash)]
 #[derive_const(PartialEq, Eq)]
 pub struct TocEntry {
