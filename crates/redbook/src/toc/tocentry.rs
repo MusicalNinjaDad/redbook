@@ -258,11 +258,15 @@ impl PartialOrd for TocEntry {
                 point.cmp(&other.point),
                 pmsf.cmp(&other.pmsf),
             ) {
-                (Less, _, Less, Less) => Some(Less),
+                (Less, _, Less, Less) if point.is_normal() && other.point.is_normal() => Some(Less),
+                (Less, _, _, _) => Some(Less),
                 (Equal, Equal, Equal, Equal) => Some(Equal),
                 (Equal, Equal, Less, Less) => Some(Less),
                 (Equal, Equal, Greater, Greater) => Some(Greater),
-                (Greater, _, Greater, Greater) => Some(Greater),
+                (Greater, _, Greater, Greater) if point.is_normal() && other.point.is_normal() => {
+                    Some(Greater)
+                }
+                (Greater, _, _, _) => Some(Greater),
                 _ => None,
             },
             _ => None,
@@ -285,7 +289,7 @@ mod tests {
             Point(0xA2),
             Msf::ZERO,
             0,
-            Msf::new(40, 0 , 0),
+            Msf::new(40, 0, 0),
         );
         let leadout = TocEntry::new(
             Some(NonZeroU8::new(2).unwrap()),
@@ -295,7 +299,7 @@ mod tests {
             Point(14),
             Msf::ZERO,
             0,
-            Msf::new(43, 0 , 0),
+            Msf::new(43, 0, 0),
         );
         assert_eq!(track.partial_cmp(&leadout), Some(Less));
     }
