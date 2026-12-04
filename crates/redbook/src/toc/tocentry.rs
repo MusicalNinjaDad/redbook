@@ -43,6 +43,15 @@ use crate::{
 };
 
 /// A Table of Contents entry.
+///
+/// # Ordering & Equality
+///
+/// `TocEntry`s compare equal when *all fields* are equal - full equality.
+///
+/// `TocEntry`s for a total order *when they are from a consistent set*. `PartialOrd` is implemented
+/// in two stages.
+/// - Firstly by `session` (equal `session`s also require equal `control`s)
+/// - `point`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TocEntry {
     /// The session this entry relates to, if known (`NonZeroU8`: session numbers are 1-indexed)
@@ -66,8 +75,9 @@ pub struct TocEntry {
 impl TocEntry {
     /// Construct a new [`RawTocEntry`] from raw Q sub-channel / READ TOC data.
     ///
-    /// As this is a raw, not-yet-classified entry there is nothing to validate; session validity is
-    /// enforced at compile time via `Option<NonZeroU8>`.
+    /// Construction is not validated to allow for storage of the exact raw data reponse from real
+    /// discs. There was a time when various attempts were made to "copy protect" CDs by providing
+    /// deliberately invalid tables of contents which early software was "too clever" to accept.
     #[expect(
         clippy::too_many_arguments,
         reason = "arguments mirror the fields of a raw READ TOC track descriptor one-to-one"
@@ -257,5 +267,36 @@ impl PartialOrd for TocEntry {
             },
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cmp::Ordering::*;
+
+    #[test]
+    fn session1_leadout_ordered_before_session2_track() {
+        let track = TocEntry::new(
+            Some(NonZeroU8::new(1).unwrap()),
+            1,
+            Control::empty(),
+            0,
+            Point(0xA2),
+            Msf::ZERO,
+            0,
+            Msf::new(40, 0 , 0),
+        );
+        let leadout = TocEntry::new(
+            Some(NonZeroU8::new(2).unwrap()),
+            1,
+            Control::DATA_TRACK,
+            0,
+            Point(14),
+            Msf::ZERO,
+            0,
+            Msf::new(43, 0 , 0),
+        );
+        assert_eq!(track.partial_cmp(&leadout), Some(Less));
     }
 }
