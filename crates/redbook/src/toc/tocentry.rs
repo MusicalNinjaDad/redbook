@@ -222,8 +222,7 @@ impl TocEntry {
                     }
             }
 
-            session_cmp => {
-                match (self.point.kind(), other.point.kind()) {
+            session_cmp => match (self.point.kind(), other.point.kind()) {
                 (FirstTrackInfo, FirstTrackInfo)
                 | (FirstTrackInfo, LastTrackInfo)
                 | (FirstTrackInfo, Normal(_))
@@ -248,7 +247,7 @@ impl TocEntry {
                 | (LeadOut, LastTrackInfo)
                 | (_, Unknown(_))
                 | (Unknown(_), _) => true,
-            }},
+            },
         }
     }
 }
