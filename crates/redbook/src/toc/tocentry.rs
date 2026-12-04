@@ -51,11 +51,11 @@ use crate::{
 /// `TocEntry`s form a total order *when they are from a consistent set*, which can be validated
 /// with [`is_consistent()`][Self::is_consistent]. `PartialOrd` is implemented taking this into
 /// consideration and returns `None` when comparing inconsistent entries.
-/// 
+///
 /// # TODO #272 Provide functionality for malformed TOCs
 /// - There are [well-documented cases][cdcopy-drm02] of deliberately inconsistent multi-session
 ///   ToCs on commerical CDs.
-/// 
+///
 /// [cdcopy-drm02]: https://jhalderm.com/pub/papers/cdcopy-drm02.pdf
 #[derive(Debug, Clone, Copy, Hash)]
 #[derive_const(PartialEq, Eq)]
@@ -322,7 +322,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        Point(0xA0),
+        Format::B0010.first_track_info().unwrap(),
         Msf::ZERO,
         0,
         Msf::new(15, 0, 0),
@@ -333,7 +333,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        Point(0xA1),
+        Format::B0010.last_track_info().unwrap(),
         Msf::ZERO,
         0,
         Msf::new(13, 0, 0),
@@ -355,7 +355,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        Point(0xA2),
+        Format::B0010.leadout(),
         Msf::ZERO,
         0,
         Msf::new(40, 0, 0),

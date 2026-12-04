@@ -57,7 +57,7 @@ mod b0010 {
 
 impl super::tocentries::Format {
     /// The marker [`Point`] for a leadout entry
-    pub fn leadout(&self) -> Point {
+    pub const fn leadout(&self) -> Point {
         match self {
             Self::B0000 => b0000::LEADOUT_TRACK_ID,
             Self::B0010 => b0010::LEADOUT_TRACK_ID,
@@ -65,7 +65,7 @@ impl super::tocentries::Format {
     }
 
     /// The marker [`Point`] for a first track info entry
-    pub fn first_track_info(&self) -> Option<Point> {
+    pub const fn first_track_info(&self) -> Option<Point> {
         match self {
             Self::B0000 => None,
             Self::B0010 => Some(b0010::FIRST_TRACK_ID),
@@ -73,7 +73,7 @@ impl super::tocentries::Format {
     }
 
     /// The marker [`Point`] for a last track info entry
-    pub fn last_track_info(&self) -> Option<Point> {
+    pub const fn last_track_info(&self) -> Option<Point> {
         match self {
             Self::B0000 => None,
             Self::B0010 => Some(b0010::LAST_TRACK_ID),
