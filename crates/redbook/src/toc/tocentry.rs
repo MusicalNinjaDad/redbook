@@ -319,17 +319,11 @@ impl PartialOrd for TocEntry {
                 (Greater, Greater) => Some(Greater),
                 _ => None,
             },
-            (B0010(_), B0010(_)) => {
-                if self.is_consistent(other) {
-                    Some(
-                        session
-                            .cmp(&other.session)
-                            .then_with(|| point.cmp(&other.point)),
-                    )
-                } else {
-                    None
-                }
-            }
+            (B0010(_), B0010(_)) => self.is_consistent(other).then(|| {
+                session
+                    .cmp(&other.session)
+                    .then_with(|| point.cmp(&other.point))
+            }),
             _ => None,
         }
     }
