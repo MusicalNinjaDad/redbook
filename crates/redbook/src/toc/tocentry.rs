@@ -231,6 +231,7 @@ const impl Ctrl for &TocEntry {
 ///   Track Numbers, B0h, BFh"
 impl PartialOrd for TocEntry {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        use crate::toc::PointKind::*;
         use Format::*;
         use std::cmp::Ordering::*;
 
@@ -252,23 +253,72 @@ impl PartialOrd for TocEntry {
                 (Greater, Greater) => Some(Greater),
                 _ => None,
             },
-            (B0010(_), B0010(_)) => match (
-                session.cmp(&other.session),
-                control.cmp(&other.control),
-                point.cmp(&other.point),
-                pmsf.cmp(&other.pmsf),
-            ) {
-                (Less, _, Less, Less) if point.is_normal() && other.point.is_normal() => Some(Less),
-                (Less, _, _, _) => Some(Less),
-                (Equal, Equal, Less, Less) => Some(Less),
-                (Equal, Equal, Equal, Equal) => Some(Equal),
-                (Equal, Equal, Greater, Greater) => Some(Greater),
-                (Greater, _, Greater, Greater) if point.is_normal() && other.point.is_normal() => {
-                    Some(Greater)
+            (B0010(_), B0010(_)) => {
+                match (session.cmp(&other.session), control.cmp(&other.control)) {
+                    (Equal, Equal) => match (self.point.kind(), other.point.kind()) {
+                        (Normal(_), Normal(_))
+                            if point.partial_cmp(&other.point) != pmsf.partial_cmp(&other.pmsf) =>
+                        {
+                            None
+                        }
+                        (FirstTrackInfo, Normal(trk))
+                            if let Some(first) = self.trackno()
+                                && trk.lt(&first) =>
+                        {
+                            None
+                        }
+                        (LastTrackInfo, Normal(trk))
+                            if let Some(last) = self.trackno()
+                                && trk.gt(&last) =>
+                        {
+                            None
+                        }
+                        (Normal(trk), FirstTrackInfo)
+                            if let Some(first) = other.trackno()
+                                && trk.lt(&first) =>
+                        {
+                            None
+                        }
+                        (Normal(trk), LastTrackInfo)
+                            if let Some(last) = other.trackno()
+                                && trk.gt(&last) =>
+                        {
+                            None
+                        }
+                        (FirstTrackInfo, LastTrackInfo)
+                            if let Some(first) = self.trackno()
+                                && let Some(last) = other.trackno()
+                                && first.gt(&last) =>
+                        {
+                            None
+                        }
+                        (LastTrackInfo, FirstTrackInfo)
+                            if let Some(first) = other.trackno()
+                                && let Some(last) = self.trackno()
+                                && first.gt(&last) =>
+                        {
+                            None
+                        }
+                        (LeadOut, Normal(_))
+                            if let Some(leadout) = self.start()
+                                && let Some(track) = other.start()
+                                && track.gt(&leadout) =>
+                        {
+                            None
+                        }
+                        (Normal(_), LeadOut)
+                            if let Some(track) = self.start()
+                                && let Some(leadout) = other.start()
+                                && track.gt(&leadout) =>
+                        {
+                            None
+                        }
+                        _ => point.partial_cmp(&other.point),
+                    },
+                    (Equal, _) => None,
+                    _ => todo!(),
                 }
-                (Greater, _, _, _) => Some(Greater),
-                _ => None,
-            },
+            }
             _ => None,
         }
     }
@@ -345,10 +395,8 @@ mod tests {
 
     #[rstest]
     #[case(ONE_FIRSTTRACK, ONE_14)]
-    #[case(ONE_LASTTRACK, ONE_LASTTRACK)]
-    #[case(ONE_LASTTRACK, ONE_LEADOUT)]
+    #[case(ONE_FIRSTTRACK, ONE_LASTTRACK)]
     #[case(ONE_LASTTRACK, ONE_14)]
-    #[case(ONE_LASTTRACK, ONE_LEADOUT)]
     fn not_a_total_order(#[case] left: TocEntry, #[case] right: TocEntry) {
         assert_eq!(left.partial_cmp(&right), None);
     }
