@@ -19,7 +19,8 @@ use derive_more::Display;
 /// | 11xxb |  | Reserved |
 /// | xx0xb |  | digital copy prohibited |
 /// | xx1xb |  | digital copy permitted |
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Hash, Default)]
+#[derive_const(PartialEq, Eq, PartialOrd, Ord)]
 pub struct Control(u8);
 
 bitflags! {

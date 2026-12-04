@@ -52,7 +52,8 @@ use crate::{
 /// in two stages.
 /// - Firstly by `session` (equal `session`s also require equal `control`s)
 /// - `point`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Hash)]
+#[derive_const(PartialEq, Eq)]
 pub struct TocEntry {
     /// The session this entry relates to, if known (`NonZeroU8`: session numbers are 1-indexed)
     session: Option<NonZeroU8>,
@@ -179,6 +180,45 @@ impl TocEntry {
             _ => None,
         }
     }
+
+    /// Is this other TocEntry consistent and potentially from the same CD?
+    pub const fn is_consistent(&self, other: &TocEntry) -> bool {
+        use crate::toc::PointKind::*;
+        use std::cmp::Ordering::*;
+
+        match self.session.cmp(&other.session) {
+            Equal => {
+                self.control == other.control
+                    && match (self.point.kind(), other.point.kind()) {
+                        (FirstTrackInfo, FirstTrackInfo) => self == other,
+                        (FirstTrackInfo, LastTrackInfo) => self.trackno().le(&other.trackno()),
+                        (FirstTrackInfo, Normal(_)) => self.trackno().le(&other.trackno()),
+
+                        (LastTrackInfo, FirstTrackInfo) => self.trackno().ge(&other.trackno()),
+                        (LastTrackInfo, LastTrackInfo) => self == other,
+                        (LastTrackInfo, Normal(_)) => self.trackno().ge(&other.trackno()),
+
+                        (Normal(_), FirstTrackInfo) => self.trackno().ge(&other.trackno()),
+                        (Normal(_), LastTrackInfo) => self.trackno().le(&other.trackno()),
+                        (Normal(_), Normal(_)) => {
+                            self.trackno().cmp(&other.trackno()) == self.start().cmp(&other.start())
+                        }
+                        (Normal(_), LeadOut) => self.start().lt(&other.start()),
+
+                        (LeadOut, Normal(_)) => self.start().gt(&other.start()),
+                        (LeadOut, LeadOut) => self == other,
+
+                        (FirstTrackInfo, LeadOut)
+                        | (LastTrackInfo, LeadOut)
+                        | (LeadOut, FirstTrackInfo)
+                        | (LeadOut, LastTrackInfo)
+                        | (Unknown(_), _)
+                        | (_, Unknown(_)) => true,
+                    }
+            }
+            sessions => todo!(),
+        }
+    }
 }
 
 const impl Ctrl for TocEntry {
@@ -254,69 +294,10 @@ impl PartialOrd for TocEntry {
                 _ => None,
             },
             (B0010(_), B0010(_)) => {
-                match (session.cmp(&other.session), control.cmp(&other.control)) {
-                    (Equal, Equal) => match (self.point.kind(), other.point.kind()) {
-                        (Normal(_), Normal(_))
-                            if point.partial_cmp(&other.point) != pmsf.partial_cmp(&other.pmsf) =>
-                        {
-                            None
-                        }
-                        (FirstTrackInfo, Normal(trk))
-                            if let Some(first) = self.trackno()
-                                && trk.lt(&first) =>
-                        {
-                            None
-                        }
-                        (LastTrackInfo, Normal(trk))
-                            if let Some(last) = self.trackno()
-                                && trk.gt(&last) =>
-                        {
-                            None
-                        }
-                        (Normal(trk), FirstTrackInfo)
-                            if let Some(first) = other.trackno()
-                                && trk.lt(&first) =>
-                        {
-                            None
-                        }
-                        (Normal(trk), LastTrackInfo)
-                            if let Some(last) = other.trackno()
-                                && trk.gt(&last) =>
-                        {
-                            None
-                        }
-                        (FirstTrackInfo, LastTrackInfo)
-                            if let Some(first) = self.trackno()
-                                && let Some(last) = other.trackno()
-                                && first.gt(&last) =>
-                        {
-                            None
-                        }
-                        (LastTrackInfo, FirstTrackInfo)
-                            if let Some(first) = other.trackno()
-                                && let Some(last) = self.trackno()
-                                && first.gt(&last) =>
-                        {
-                            None
-                        }
-                        (LeadOut, Normal(_))
-                            if let Some(leadout) = self.start()
-                                && let Some(track) = other.start()
-                                && track.gt(&leadout) =>
-                        {
-                            None
-                        }
-                        (Normal(_), LeadOut)
-                            if let Some(track) = self.start()
-                                && let Some(leadout) = other.start()
-                                && track.gt(&leadout) =>
-                        {
-                            None
-                        }
-                        _ => point.partial_cmp(&other.point),
-                    },
-                    (Equal, _) => None,
-                    _ => todo!(),
+                if self.is_consistent(other) {
+                    point.partial_cmp(&other.point)
+                } else {
+                    None
                 }
             }
             _ => None,

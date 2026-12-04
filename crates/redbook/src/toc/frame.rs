@@ -605,7 +605,8 @@ impl Frame {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, Hash)]
+#[derive_const(PartialEq, Eq, PartialOrd, Ord)]
 /// CD audio time in min:sec:frame format (75 frames/sec).
 ///
 /// MSF (Minute-Second-Frame) is a common format for representing CD audio positions and is used
