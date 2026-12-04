@@ -216,7 +216,33 @@ impl TocEntry {
                         | (_, Unknown(_)) => true,
                     }
             }
-            sessions => todo!(),
+
+            session_cmp => match (self.point.kind(), other.point.kind()) {
+                (FirstTrackInfo, FirstTrackInfo)
+                | (FirstTrackInfo, LastTrackInfo)
+                | (FirstTrackInfo, Normal(_))
+                | (LastTrackInfo, FirstTrackInfo)
+                | (LastTrackInfo, LastTrackInfo)
+                | (LastTrackInfo, Normal(_))
+                | (Normal(_), FirstTrackInfo)
+                | (Normal(_), LastTrackInfo) => self.trackno().cmp(&other.trackno()) == session_cmp,
+
+                (Normal(_), Normal(_)) => {
+                    self.trackno().cmp(&other.trackno()) == session_cmp
+                        && self.start().cmp(&other.start()) == session_cmp
+                }
+
+                (Normal(_), LeadOut) | (LeadOut, Normal(_)) | (LeadOut, LeadOut) => {
+                    self.start().cmp(&other.start()) == session_cmp
+                }
+
+                (LastTrackInfo, LeadOut)
+                | (FirstTrackInfo, LeadOut)
+                | (LeadOut, FirstTrackInfo)
+                | (LeadOut, LastTrackInfo)
+                | (_, Unknown(_))
+                | (Unknown(_), _) => true,
+            },
         }
     }
 }
@@ -295,7 +321,11 @@ impl PartialOrd for TocEntry {
             },
             (B0010(_), B0010(_)) => {
                 if self.is_consistent(other) {
-                    point.partial_cmp(&other.point)
+                    Some(
+                        session
+                            .cmp(&other.session)
+                            .then_with(|| point.cmp(&other.point)),
+                    )
                 } else {
                     None
                 }
