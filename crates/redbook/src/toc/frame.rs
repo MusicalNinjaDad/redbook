@@ -145,6 +145,12 @@ impl Frame {
     /// One minute, i.e. 60 seconds.
     pub const ONE_MINUTE: Self = Self::ONE_SECOND.strict_mul(60);
 
+    /// The length of a leadin
+    pub const LEADIN: Self = Frame(150);
+
+    /// The length of a leadout
+    pub const LEADOUT: Self = Frame(11250);
+
     /// Creates a new `Frame` from any integer type, returning [`InvalidFrame`] (carrying the
     /// offending value) if the value is above [`Self::MAX`].
     ///

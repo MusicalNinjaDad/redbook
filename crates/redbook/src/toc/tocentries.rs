@@ -72,7 +72,7 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
                 let mut duration = next_track.start()?.saturating_sub(this_track.start()?);
 
                 if next_track.is_data() {
-                    duration = duration.saturating_sub(TocEntries::OFFSET_BEFORE_DATA)
+                    duration = duration.saturating_sub(TocEntries::SESSION_BOUNDARY)
                 }
 
                 Some(Track::new(
@@ -88,8 +88,9 @@ pub trait TocEntryFilter<'e>: Iterator<Item = &'e TocEntry> + Sized {
 impl<'e, I> TocEntryFilter<'e> for I where I: Iterator<Item = &'e TocEntry> + Sized {}
 
 impl TocEntries {
-    /// There is a fixed offset between audio & data sessions
-    const OFFSET_BEFORE_DATA: Frame = Frame::strict_new(11400);
+    /// There is a fixed offset between sessions. This consists of a 11250 Frame audio
+    /// leadout followed by a 150 Frame data leadin.
+    const SESSION_BOUNDARY: Frame = Frame::LEADOUT.strict_add(Frame::LEADIN);
 
     /// Provides an iterator over *borrowed* [&TocEntry][TocEntry]s.
     ///
