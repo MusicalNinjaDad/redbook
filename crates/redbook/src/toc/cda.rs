@@ -7,7 +7,7 @@ use tracing_result::Trace;
 
 use crate::disc::Track;
 
-use super::{Frame, LEADIN, Msf, TrackNo, error::CdaError};
+use super::{Frame, Msf, TrackNo, error::CdaError};
 
 /// size of `.cda` files
 pub const CDA_LEN: usize = 0x2c;
@@ -105,13 +105,13 @@ impl CdaFile {
         let msf_frames = Frame::from(start);
         let relative_start = Frame::new(relative_frame)
             .ok()
-            .and_then(|frame| frame.checked_add(LEADIN));
+            .and_then(|frame| frame.checked_add(Frame::LEADIN));
 
         // Escape hatch for deliberate TOC breakage (copy protection): "More Music from The Fast
         // and the Furious" (CP-2 in the cdcopy-drm02 paper) has a track start of 00:01:74, below
         // the lead-in, which has no valid relative-frame representation. The MSF straight from
         // the disc TOC is the more viable value there, so warn and keep it instead of failing.
-        let start_below_leadin = msf_frames < LEADIN;
+        let start_below_leadin = msf_frames < Frame::LEADIN;
         let _warn_issued = (start_below_leadin && relative_start != Some(msf_frames)).then(|| {
             tracing::warn!(
                 name: "cda start below the lead-in; trusting the MSF over the relative frame",

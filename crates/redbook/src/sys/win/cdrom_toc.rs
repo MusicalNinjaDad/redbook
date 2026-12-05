@@ -1,6 +1,5 @@
 use crate::{
     Frame, TocEntries,
-    toc::LEADIN,
     toc::{Msf, Point, TocEntry, TocError, tocentry::Control, tocentry::Ctrl},
 };
 
@@ -174,7 +173,7 @@ impl From<TRACK_DATA> for TocEntry {
 
         // Address is a be encoded u32 frame address. Not the 4 u8s H(zero),M,S,F on the Q-channel
         let relative = u32::from_be_bytes(track_data.Address);
-        let start = Frame::strict_new(relative).strict_add(LEADIN);
+        let start = Frame::strict_new(relative).strict_add(Frame::LEADIN);
         let pmsf = Msf::from(start);
 
         TocEntry::new(session, adr, control, tno, point, msf, zero, pmsf)

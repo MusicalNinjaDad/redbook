@@ -10,7 +10,6 @@ use crate::{
     error::RedbookError,
     tags::artwork::picture_from_jpeg,
     test_fixtures::track_descriptor::RawTocDescriptors,
-    toc::LEADIN,
     toc::{ByteSize, Msf, TrackNo},
 };
 
@@ -130,7 +129,9 @@ impl TestAlbum {
             TestAlbum::TheWallDisc1 => Frame::from(Msf::new(0x27, 0x0E, 0x0A)),
             TestAlbum::TheWallDisc2 => Frame::from(Msf::new(0x29, 0x3a, 0x19)),
             TestAlbum::BatOutOfHellRevamped => Frame::from(Msf::new(0x32, 0x39, 0x07)),
-            TestAlbum::TheBoyWhoKnewTooMuch => Frame::strict_new(202248_u32).strict_add(LEADIN),
+            TestAlbum::TheBoyWhoKnewTooMuch => {
+                Frame::strict_new(202248_u32).strict_add(Frame::LEADIN)
+            }
         }
     }
 

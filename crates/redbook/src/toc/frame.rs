@@ -9,7 +9,7 @@ use std::{
     ops::{Div, Rem},
 };
 
-use crate::{error::RedbookError, toc::LEADIN};
+use crate::error::RedbookError;
 
 /// CD audio frame (1/75 sec). Basic unit of time for CD audio.
 ///
@@ -84,12 +84,12 @@ use crate::{error::RedbookError, toc::LEADIN};
 /// there is no need to [`cast`][Frame::cast] to a primitive int first.
 ///
 /// ```
-/// use redbook::{Frame, toc::LEADIN};
+/// use redbook::Frame;
 ///
 /// let frame = Frame::strict_new(150);
 /// let description = match frame {
 ///     Frame::ZERO => "start of the disc",
-///     LEADIN => "start of the program area",
+///     Frame::LEADIN => "start of the program area",
 ///     _ => "somewhere on the disc",
 /// };
 /// assert_eq!(description, "start of the program area");
@@ -99,7 +99,7 @@ use crate::{error::RedbookError, toc::LEADIN};
 /// primitive int:
 ///
 /// ```
-/// use redbook::{Frame, toc::LEADIN};
+/// use redbook::Frame;
 ///
 /// let frame = Frame::strict_new(100);
 /// let in_lead_in = match frame.cast::<u32>() {
@@ -145,7 +145,12 @@ impl Frame {
     /// One minute, i.e. 60 seconds.
     pub const ONE_MINUTE: Self = Self::ONE_SECOND.strict_mul(60);
 
-    /// The length of a leadin
+    /// Standard CD lead-in duration in frames.
+    ///
+    /// According to the RedBook standard, CD audio has a 2-second lead-in area
+    /// at the beginning of the disc. At 75 frames per second, this equals 150 frames.
+    ///
+    /// This is used as an offset when calculating absolute frame positions on the disc.
     pub const LEADIN: Self = Frame(150);
 
     /// The length of a leadout
@@ -235,7 +240,7 @@ impl Frame {
     /// # TODO
     /// - TODO #154 what is the right duration for a 1st track with start frame 147?
     pub const fn relative_to_leadin(self) -> Self {
-        self.saturating_sub(LEADIN)
+        self.saturating_sub(Self::LEADIN)
     }
 
     /// Casts to any integer type which the inner representation allows without risk.
@@ -1581,7 +1586,7 @@ mod tests {
             sec: 2,
             frame: 0,
         };
-        let frames = LEADIN;
+        let frames = Frame::LEADIN;
 
         assert_eq!(Msf::from(frames), msf);
         assert_eq!(Frame::from(msf), frames);
@@ -1601,7 +1606,7 @@ mod tests {
         let frame = Frame::strict_new(150);
         let description = match frame {
             Frame::ZERO => "zero",
-            LEADIN => "lead-in",
+            Frame::LEADIN => "lead-in",
             _ => "other",
         };
         assert_eq!(description, "lead-in");

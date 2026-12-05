@@ -6,8 +6,6 @@ use std::{
 };
 
 use crate::Frame;
-#[cfg(any(test, doc, not(target_family = "windows")))]
-use crate::toc::LEADIN;
 
 use super::bindings::{GUID, PCWSTR};
 
@@ -103,7 +101,7 @@ impl Sector {
     /// The absolute frame which this sector refers to
     #[cfg(any(test, doc, not(target_family = "windows")))]
     pub fn frame(&self) -> Frame {
-        Frame::strict_new(self.0).strict_add(LEADIN)
+        Frame::strict_new(self.0).strict_add(Frame::LEADIN)
     }
 }
 
