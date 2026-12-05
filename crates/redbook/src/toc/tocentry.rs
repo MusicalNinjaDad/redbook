@@ -288,8 +288,8 @@ const impl Ctrl for &TocEntry {
 /// Tracks which fall into one of the above patterns (any valid ToC from a disc) form a total order.
 ///
 /// Tracks which do not fall into one of the above patterns will return `None` when compared.
-///
-/// # TODO tests & examples
+/// Likewise, tracks which are recognisably inconsistent will compare `None`, see
+/// [`is_consistent()`][TocEntry::is_consistent] for details.
 ///  
 /// # Note
 /// The above ordering is a conscious decision to form a logical approach within this crate as the
