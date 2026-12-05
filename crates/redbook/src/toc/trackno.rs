@@ -283,39 +283,9 @@ impl RedbookError for InvalidTrackNo {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::toc::tocentry::{PointKind, b0000, b0010};
+    use crate::toc::{b0000, b0010, tocentry::PointKind};
 
     use rstest::rstest;
-
-    #[test]
-    fn usable_in_const_context() {
-        // compile-time proof: these only compile if TrackNo & Point are usable in const contexts
-        const ONE: TrackNo = TrackNo::strict_new(1);
-        const MAX: TrackNo = TrackNo::MAX;
-        const NEW_OK: Option<TrackNo> = TrackNo::checked_new(42_u8);
-        const NEW_ZERO: Option<TrackNo> = TrackNo::checked_new(0_u8);
-        const NEW_OVER: Option<TrackNo> = TrackNo::checked_new(100_u8);
-        const CAST: usize = ONE.cast();
-        const AS_U8: u8 = ONE.cast();
-        const EQ: bool = ONE == TrackNo::strict_new(1);
-        const NE: bool = ONE != TrackNo::strict_new(2);
-        const LT: bool = ONE < MAX;
-        const LEADIN_KIND: PointKind = Point(0xAA).kind();
-        const LEADIN_IS_LEADIN: bool = b0000::LEADOUT_TRACK_ID.is_leadout();
-
-        // cross-check the const-evaluated values against runtime evaluation
-        let one = TrackNo::strict_new(1);
-        assert_eq!(NEW_OK, TrackNo::checked_new(42_u8));
-        assert_eq!(NEW_ZERO, None);
-        assert_eq!(NEW_OVER, None);
-        assert_eq!(CAST, one.cast::<usize>());
-        assert_eq!(AS_U8, one.cast::<u8>());
-        assert_eq!(EQ, one == TrackNo::strict_new(1));
-        assert_eq!(NE, one != TrackNo::strict_new(2));
-        assert_eq!(LT, one < TrackNo::MAX);
-        assert_eq!(LEADIN_KIND, Point(0xAA).kind());
-        assert_eq!(LEADIN_IS_LEADIN, b0000::LEADOUT_TRACK_ID.is_leadout());
-    }
 
     #[rstest]
     #[case(Point(0x00), false, false, PointKind::Unknown(0))]

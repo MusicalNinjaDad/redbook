@@ -46,47 +46,6 @@ use crate::{
     toc::{Msf, tocentries::Format},
 };
 
-/// POINT field identifiers used by READ TOC/PMA format 0b0000 (MMC-3, section 5.23.2)
-pub(super) mod b0000 {
-    use super::Point;
-    /// 0b0000 format POINT identifier for Leadout
-    pub(crate) const LEADOUT_TRACK_ID: Point = Point(0xAA);
-}
-
-/// POINT field identifiers used by READ TOC/PMA format 0b0010 (MMC-3, section 5.23.4)
-///
-/// # Note
-/// This is an incomplete set of constants. Only those currently required by the crate are defined.
-///
-/// This crate specifically aims to support *audio CDs*, additional constants will only be added
-/// if required for better audio CD handling.
-///
-/// # Specification
-///
-/// The baseline spec is in MMC-3 Table 237
-///
-/// CTRL | ADR | TNO | POINT | MIN | SEC | FRAME | ZERO | PMIN | PSEC | PFRAME
-/// -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | --
-/// 4 or 6 | 1 | 00h | 01h–63h | ATIME (Absolute time) | ATIME (Absolute time) | ATIME (Absolute time) | 00h | Start position of track | Start position of track | Start position of track
-/// 4 or 6 | 1 | 00h | A0h | ATIME (Absolute time) | ATIME (Absolute time) | ATIME (Absolute time) | 00h | First Track Number | Disc Type | 00h
-/// 4 or 6 | 1 | 00h | A1h | ATIME (Absolute time) | ATIME (Absolute time) | ATIME (Absolute time) | 00h | Last Track Number | 00h | 00h
-/// 4 or 6 | 1 | 00h | A2h | ATIME (Absolute time) | ATIME (Absolute time) | ATIME (Absolute time) | 00h | Start position of Lead-out | Start position of Lead-out | Start position of Lead-out
-/// 4 or 6 | 5 | 00h | B0h | Start time of next possible program in the Recordable Area of the disc | Start time of next possible program in the Recordable Area of the disc | Start time of next possible program in the Recordable Area of the disc | # of pointers in Mode 5 | Maximum start time of outer-most Lead-out area in the Recordable Area of the disc | Maximum start time of outer-most Lead-out area in the Recordable Area of the disc | Maximum start time of outer-most Lead-out area in the Recordable Area of the disc
-/// 4 or 6 | 5 | 00h | B1h | 00h | 00h | 00h | 00h | # of skip interval Pointers (N≤40) | # of skip Track Pointers (N≤21) | 00h
-/// 4 or 6 | 5 | 00h | B2h–B4h | Skip # | Skip # | Skip # | Skip # | Skip # | Skip # | Skip #
-/// 4 or 6 | 5 | 00h | 01h–40h | Ending time for the interval that should be skipped | Ending time for the interval that should be skipped | Ending time for the interval that should be skipped | Reserved | Start time for interval that should be skipped on playback | Start time for interval that should be skipped on playback | Start time for interval that should be skipped on playback
-/// 4 or 6 | 5 | 00h | C0h | Optimum recording power | Reserved | Reserved | Reserved | Start time of the first Lead-in Area of the disc | Start time of the first Lead-in Area of the disc | Start time of the first Lead-in Area of the disc
-/// 4 or 6 | 5 | 00h | C1h | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP | Copy of information from A1 point in ATIP
-pub(super) mod b0010 {
-    use super::Point;
-    /// 0b0010 format POINT identifier for the first track number of a session
-    pub(crate) const FIRST_TRACK_ID: Point = Point(0xA0);
-    /// 0b0010 format POINT identifier for the last track number of a session
-    pub(crate) const LAST_TRACK_ID: Point = Point(0xA1);
-    /// 0b0010 format POINT identifier for Leadout
-    pub(crate) const LEADOUT_TRACK_ID: Point = Point(0xA2);
-}
-
 /// A Table of Contents entry.
 ///
 /// # Ordering & Equality
@@ -436,32 +395,6 @@ impl Ctrl for Control {
     }
 }
 
-impl super::tocentries::Format {
-    /// The marker [`Point`] for a leadout entry
-    pub const fn leadout(&self) -> Point {
-        match self {
-            Self::B0000 => b0000::LEADOUT_TRACK_ID,
-            Self::B0010 => b0010::LEADOUT_TRACK_ID,
-        }
-    }
-
-    /// The marker [`Point`] for a first track info entry
-    pub const fn first_track_info(&self) -> Option<Point> {
-        match self {
-            Self::B0000 => None,
-            Self::B0010 => Some(b0010::FIRST_TRACK_ID),
-        }
-    }
-
-    /// The marker [`Point`] for a last track info entry
-    pub const fn last_track_info(&self) -> Option<Point> {
-        match self {
-            Self::B0000 => None,
-            Self::B0010 => Some(b0010::LAST_TRACK_ID),
-        }
-    }
-}
-
 /// A raw POINT field value from a TOC track descriptor (Q sub-channel / READ TOC), exactly as read
 /// from the disc.
 ///
@@ -502,18 +435,18 @@ impl Point {
     ///   not distinguished here. Format 0b0011 (PMA, CD-R/CD-RW only) is a non-goal for this
     ///   audio-focussed crate.
     pub const fn is_leadout(&self) -> bool {
-        self.0 == b0000::LEADOUT_TRACK_ID.0 || self.0 == b0010::LEADOUT_TRACK_ID.0
+        self == &super::b0000::LEADOUT_TRACK_ID || self == &super::b0010::LEADOUT_TRACK_ID
     }
 
     /// The kind of this POINT value
     pub const fn kind(&self) -> PointKind {
         use PointKind::*;
 
-        match self.0 {
+        match self {
             _ if self.is_leadout() => LeadOut,
-            p if p == b0010::FIRST_TRACK_ID.0 => FirstTrackInfo,
-            p if p == b0010::LAST_TRACK_ID.0 => LastTrackInfo,
-            p if let Some(trackno) = TrackNo::checked_new(p) => Normal(trackno),
+            p if p == &super::b0010::FIRST_TRACK_ID => FirstTrackInfo,
+            p if p == &super::b0010::LAST_TRACK_ID => LastTrackInfo,
+            p if let Some(trackno) = TrackNo::checked_new(p.0) => Normal(trackno),
             _ => Unknown(self.0),
         }
     }
@@ -611,6 +544,7 @@ pub enum PointKind {
 #[expect(clippy::arbitrary_source_item_ordering, reason = "order by point cmp")]
 mod tests {
     use super::*;
+    use crate::toc::b0010;
     use rstest::rstest;
     use std::cmp::Ordering::*;
 
@@ -619,7 +553,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        Format::B0010.first_track_info().unwrap(),
+        b0010::FIRST_TRACK_ID,
         Msf::ZERO,
         0,
         Msf::new(15, 0, 0),
@@ -630,7 +564,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        Format::B0010.last_track_info().unwrap(),
+        b0010::LAST_TRACK_ID,
         Msf::ZERO,
         0,
         Msf::new(13, 0, 0),
@@ -652,7 +586,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        Format::B0010.leadout(),
+        b0010::LEADOUT_TRACK_ID,
         Msf::ZERO,
         0,
         Msf::new(40, 0, 0),
