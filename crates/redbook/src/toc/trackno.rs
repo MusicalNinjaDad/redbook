@@ -178,7 +178,7 @@ const impl PartialEq for Point {
 
 impl StructuralPartialEq for Point {}
 
-impl Deref for Point {
+const impl Deref for Point {
     type Target = u8;
 
     fn deref(&self) -> &Self::Target {
@@ -186,7 +186,7 @@ impl Deref for Point {
     }
 }
 
-impl DerefMut for Point {
+const impl DerefMut for Point {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
     }
