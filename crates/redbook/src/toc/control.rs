@@ -5,15 +5,15 @@ use std::fmt::Display;
 use bitflags::bitflags;
 use derive_more::Display;
 
-/// Q Sub-Channel control flags, as per table 222 of MMC-3 draft (section 5.22.2)
+/// Q Sub-Channel control flags, as per table 222 of MMC-3 draft (section 5.22.2) / §17.5 of the redbook
 ///
 /// # Interpretation
 /// | Value |  | Definition |
 /// |------:|--|:-----------|
 /// | 00x0b |  | 2 audio channels without pre-emphasis |
 /// | 00x1b |  | 2 audio channels with pre-emphasis of 50/15 µs |
-/// | 10x0b |  | audio channels without pre-emphasis (reserved in CD-R/RW) |
-/// | 10x1b |  | audio channels with pre-emphasis of 50/15 µs (reserved in CD-R/RW) |
+/// | 10x0b |  | other audio without pre-emphasis (reserved in CD-R/RW) |
+/// | 10x1b |  | other audio with pre-emphasis of 50/15 µs (reserved in CD-R/RW) |
 /// | 01x0b |  | Data track, recorded uninterrupted |
 /// | 01x1b |  | Data track, recorded incremental |
 /// | 11xxb |  | Reserved |
