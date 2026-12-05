@@ -11,7 +11,7 @@ use crate::{
     toc::{Point, PointKind},
 };
 
-use super::{Frame, TocError, TrackNo, control::Ctrl, tocentry::TocEntry};
+use super::{Frame, TocError, TrackNo, tocentry::Ctrl, tocentry::TocEntry};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 /// A collection of [`TocEntry`]s, neatly grouped and sorted.

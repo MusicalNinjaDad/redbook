@@ -1,7 +1,7 @@
 use crate::{
     Frame, TocEntries,
     toc::LEADIN,
-    toc::{Msf, Point, TocEntry, TocError, control::Control, control::Ctrl},
+    toc::{Msf, Point, TocEntry, TocError, tocentry::Control, tocentry::Ctrl},
 };
 
 use super::bindings::{CDROM_TOC, TRACK_DATA};

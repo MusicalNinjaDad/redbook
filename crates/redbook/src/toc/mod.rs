@@ -8,11 +8,10 @@
 pub use error::TocError;
 pub use frame::{ByteSize, Frame, Msf};
 pub use tocentries::TocEntries;
-pub use tocentry::TocEntry;
-pub use trackno::{Point, PointKind, TrackNo};
+pub use tocentry::{Control, Ctrl, Point, PointKind, TocEntry, TrackKind};
+pub use trackno::TrackNo;
 
 pub mod cda;
-pub mod control;
 pub mod error;
 mod frame;
 pub mod tocentries;
