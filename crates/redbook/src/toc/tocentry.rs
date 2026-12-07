@@ -397,6 +397,10 @@ impl Ctrl for Control {
 /// A raw POINT field value from a TOC track descriptor (Q sub-channel / READ TOC), exactly as read
 /// from the disc.
 ///
+/// # Construction
+///
+/// Construct a new Point using `Point::from(u8)`
+///
 /// Any `u8` is a valid `Point`: POINT values include "normal" track numbers (1..=99, see
 /// [`TrackNo`]) as well as "special" codes such as the lead-out ([`b0000::LEADOUT_TRACK_ID`],
 /// [`b0010::LEADOUT_TRACK_ID`]) or the first/last track info of a session
@@ -415,7 +419,7 @@ impl Ctrl for Control {
 #[derive(Debug, Clone, Copy, Hash, Default)]
 #[derive_const(PartialEq, Eq)]
 #[repr(transparent)]
-pub struct Point(pub(crate) u8);
+pub struct Point(u8);
 
 impl Point {
     /// A `0x00` point value (sometimes provided as a filler entry for "copy protection")

@@ -244,7 +244,7 @@ impl TryFrom<Point> for TrackNo {
     type Error = InvalidTrackNo;
 
     fn try_from(point: Point) -> Result<Self, Self::Error> {
-        Self::new(point.0)
+        Self::new(point.cast::<u8>())
     }
 }
 
@@ -288,16 +288,31 @@ mod tests {
     use rstest::rstest;
 
     #[rstest]
-    #[case(Point(0x00), false, false, PointKind::Unknown(0))]
-    #[case(Point(0x01), true, false, PointKind::Normal(TrackNo::strict_new(1)))]
-    #[case(Point(42), true, false, PointKind::Normal(TrackNo::strict_new(42)))]
-    #[case(Point(99), true, false, PointKind::Normal(TrackNo::strict_new(99)))]
-    #[case(Point(100), false, false, PointKind::Unknown(100))]
+    #[case(Point::from(0x00), false, false, PointKind::Unknown(0))]
+    #[case(
+        Point::from(0x01),
+        true,
+        false,
+        PointKind::Normal(TrackNo::strict_new(1))
+    )]
+    #[case(
+        Point::from(42),
+        true,
+        false,
+        PointKind::Normal(TrackNo::strict_new(42))
+    )]
+    #[case(
+        Point::from(99),
+        true,
+        false,
+        PointKind::Normal(TrackNo::strict_new(99))
+    )]
+    #[case(Point::from(100), false, false, PointKind::Unknown(100))]
     #[case(b0000::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
     #[case(b0010::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
     #[case(b0010::FIRST_TRACK_ID, false, false, PointKind::FirstTrackInfo)]
     #[case(b0010::LAST_TRACK_ID, false, false, PointKind::LastTrackInfo)]
-    #[case(Point(0xB0), false, false, PointKind::Unknown(0xB0))]
+    #[case(Point::from(0xB0), false, false, PointKind::Unknown(0xB0))]
     fn point_classification(
         #[case] point: Point,
         #[case] is_normal: bool,
@@ -312,7 +327,7 @@ mod tests {
     #[test]
     fn leadout_after_track() {
         let leadout = b0010::LEADOUT_TRACK_ID;
-        let track = Point(1);
+        let track = Point::from(1);
         assert!(leadout > track);
 
         let mut toc = [leadout, track];

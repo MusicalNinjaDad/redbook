@@ -167,7 +167,7 @@ impl From<TRACK_DATA> for TocEntry {
         let adr = (track_data._bitfield & 0b11110000) >> 4;
         let control = track_data.control();
         let tno = 0;
-        let point = Point(track_data.TrackNumber);
+        let point = Point::from(track_data.TrackNumber);
         let msf = Msf::ZERO;
         let zero = 0;
 

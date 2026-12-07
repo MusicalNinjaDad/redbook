@@ -15,7 +15,7 @@ pub use trackno::TrackNo;
 pub mod b0000 {
     use super::Point;
     /// 0b0000 format POINT identifier for Leadout
-    pub const LEADOUT_TRACK_ID: Point = Point(0xAA);
+    pub const LEADOUT_TRACK_ID: Point = Point::from(0xAA);
 }
 
 /// POINT field identifiers used by READ TOC/PMA format 0b0010 (MMC-3, section 5.23.4)
@@ -45,11 +45,11 @@ pub mod b0000 {
 pub mod b0010 {
     use super::Point;
     /// 0b0010 format POINT identifier for the first track number of a session
-    pub const FIRST_TRACK_ID: Point = Point(0xA0);
+    pub const FIRST_TRACK_ID: Point = Point::from(0xA0);
     /// 0b0010 format POINT identifier for the last track number of a session
-    pub const LAST_TRACK_ID: Point = Point(0xA1);
+    pub const LAST_TRACK_ID: Point = Point::from(0xA1);
     /// 0b0010 format POINT identifier for Leadout
-    pub const LEADOUT_TRACK_ID: Point = Point(0xA2);
+    pub const LEADOUT_TRACK_ID: Point = Point::from(0xA2);
 }
 
 pub mod cda;

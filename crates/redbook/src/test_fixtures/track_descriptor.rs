@@ -123,7 +123,7 @@ impl TryFrom<TrackDescriptor> for TocEntry {
             d.adr(),
             d.control(),
             d.tno,
-            Point(d.point),
+            Point::from(d.point),
             Msf::new(d.min, d.sec, d.frame),
             d.zero,
             Msf::new(d.pmin, d.psec, d.pframe),
