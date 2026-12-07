@@ -402,9 +402,13 @@ impl Ctrl for Control {
 /// Any `u8` is a valid `Point`: POINT values include "normal" track numbers (1..=99, see
 /// [`TrackNo`]) as well as "special" codes such as the lead-out ([`b0000::LEADOUT_TRACK_ID`],
 /// [`b0010::LEADOUT_TRACK_ID`]) or the first/last track info of a session
-/// ([`b0010::FIRST_TRACK_ID`], [`b0010::LAST_TRACK_ID`]). Use [`is_normal()`][Self::is_normal],
-/// [`is_leadin()`][Self::is_leadin], [`is_info()`][Self::is_info], [`info_kind()`][Self::info_kind]
-/// or [`kind()`][Self::kind] for classification.
+/// ([`b0010::FIRST_TRACK_ID`], [`b0010::LAST_TRACK_ID`]).
+/// 
+/// Full specification details are in the [module docs][crate::toc::tocentry]
+/// 
+/// Use [`is_normal()`][Self::is_normal], [`is_leadin()`][Self::is_leadin],
+/// [`is_info()`][Self::is_info], [`info_kind()`][Self::info_kind] or [`kind()`][Self::kind] for
+/// classification.
 ///
 /// # Notes
 /// - `repr(transparent)` so a `Point` can be used interchangeably with a `u8` ffi code
