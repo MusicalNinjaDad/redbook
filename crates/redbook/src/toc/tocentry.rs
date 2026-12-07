@@ -31,11 +31,7 @@
 //! [Control] | 1 | 00 | 0xA1 | "the time increases" | "the time increases" | "the time increases" | 00 | TNO of last track on the disc | 00 | 00
 //! [Control] | 1 | 00 | 0xA2 | "the time increases" | "the time increases" | "the time increases" | 00 | starting point of the leadout | starting point of the leadout | starting point of the leadout
 
-use std::{
-    fmt::Display,
-    num::NonZeroU8,
-    ops::{Deref, DerefMut},
-};
+use std::{fmt::Display, num::NonZeroU8};
 
 use bitflags::bitflags;
 use derive_more::Display;
@@ -401,6 +397,8 @@ impl Ctrl for Control {
 ///
 /// Construct a new Point using `Point::from(u8)`
 ///
+/// # Specification & Classification
+///
 /// Any `u8` is a valid `Point`: POINT values include "normal" track numbers (1..=99, see
 /// [`TrackNo`]) as well as "special" codes such as the lead-out ([`b0000::LEADOUT_TRACK_ID`],
 /// [`b0010::LEADOUT_TRACK_ID`]) or the first/last track info of a session
@@ -409,11 +407,8 @@ impl Ctrl for Control {
 /// or [`kind()`][Self::kind] for classification.
 ///
 /// # Notes
-/// - This is the "lazy" counterpart to the fully-encapsulated [`TrackNo`]: construction is via
-///   `Point(n)` / `From<u8>` for simplicity, `Deref` & `DerefMut` are implemented with `Target =
-///   u8`, and `repr(transparent)` so a `Point` can be used interchangeably with a `u8` in both rust
-///   and ffi code.
-/// - Use [`cast()`][Self::cast] when converting to other integers
+/// - `repr(transparent)` so a `Point` can be used interchangeably with a `u8` ffi code
+/// - Use [`cast()`][Self::cast] when converting to integers in rust code
 /// - `PartialEq` & `PartialOrd` are deliberately not implemented between `Point` & `u8` to ensure
 ///   comparisons don't inadvertently compare a Point with something semantically different
 #[derive(Debug, Clone, Copy, Hash, Default)]
@@ -482,20 +477,6 @@ const impl Ord for Point {
 const impl PartialOrd for Point {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
-    }
-}
-
-const impl Deref for Point {
-    type Target = u8;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-const impl DerefMut for Point {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
     }
 }
 
