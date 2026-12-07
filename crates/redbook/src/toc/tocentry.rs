@@ -33,7 +33,6 @@
 
 use std::{
     fmt::Display,
-    marker::StructuralPartialEq,
     num::NonZeroU8,
     ops::{Deref, DerefMut},
 };
@@ -413,8 +412,8 @@ impl Ctrl for Control {
 /// - Use [`cast()`][Self::cast] when converting to other integers
 /// - `PartialEq` & `PartialOrd` are deliberately not implemented between `Point` & `u8` to ensure
 ///   comparisons don't inadvertently compare a Point with something semantically different
-#[expect(clippy::derived_hash_with_manual_eq, reason = "manual const impl")]
 #[derive(Debug, Clone, Copy, Hash, Default)]
+#[derive_const(PartialEq, Eq)]
 #[repr(transparent)]
 pub struct Point(pub(crate) u8);
 
@@ -481,16 +480,6 @@ const impl PartialOrd for Point {
         Some(self.cmp(other))
     }
 }
-
-const impl Eq for Point {}
-
-const impl PartialEq for Point {
-    fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0
-    }
-}
-
-impl StructuralPartialEq for Point {}
 
 const impl Deref for Point {
     type Target = u8;
