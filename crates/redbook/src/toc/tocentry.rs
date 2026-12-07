@@ -2,11 +2,13 @@
 //!
 //! # Specification
 //!
-//! Both relevant specifications detail almost identical data formats, which is the basis for this module.
+//! Both relevant specifications detail almost identical data formats, which is the basis for this
+//! module.
 //!
 //! ## MMC 3 - 10g (§5.23.4 / Table 236)
 //!
-//! The response for the `READ_TOC` command, format 0010b (detailled TOC, multi-session) is defined as:
+//! The response for the `READ_TOC` command, format 0010b (detailled TOC, multi-session) is defined
+//! as:
 //!
 //! CTRL |  ADR | TNO | POINT | MIN | SEC | FRAME | ZERO | PMIN | PSEC | PFRAME
 //! -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | --
@@ -23,13 +25,16 @@
 //!
 //! ## Redbook (§17.5.1 & Fig 15)
 //!
-//! During the leadin - the Data-Q holds the TOC details in the following format
-//! CTRL | ADR | TNO | POINT | MIN | SEC | FRAME | ZERO | PMIN | PSEC | PFRAME
-//! -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | --
-//! [Control] | 1 | 00 | 01-99 | "the time increases" | "the time increases" | "the time increases" | 00 | absolute start position of track | absolute start position of track | absolute start position of track
-//! [Control] | 1 | 00 | 0xA0 | "the time increases" | "the time increases" | "the time increases" | 00 | TNO of first track on the disc | 00 | 00
-//! [Control] | 1 | 00 | 0xA1 | "the time increases" | "the time increases" | "the time increases" | 00 | TNO of last track on the disc | 00 | 00
-//! [Control] | 1 | 00 | 0xA2 | "the time increases" | "the time increases" | "the time increases" | 00 | starting point of the leadout | starting point of the leadout | starting point of the leadout
+//! During the leadin - the Data-Q holds the TOC details in the following format CTRL | ADR | TNO |
+//! POINT | MIN | SEC | FRAME | ZERO | PMIN | PSEC | PFRAME -- | -- | -- | -- | -- | -- | -- | -- |
+//! -- | -- | -- [Control] | 1 | 00 | 01-99 | "the time increases" | "the time increases" | "the
+//! time increases" | 00 | absolute start position of track | absolute start position of track |
+//! absolute start position of track [Control] | 1 | 00 | 0xA0 | "the time increases" | "the time
+//! increases" | "the time increases" | 00 | TNO of first track on the disc | 00 | 00 [Control] | 1
+//! | 00 | 0xA1 | "the time increases" | "the time increases" | "the time increases" | 00 | TNO of
+//! last track on the disc | 00 | 00 [Control] | 1 | 00 | 0xA2 | "the time increases" | "the time
+//! increases" | "the time increases" | 00 | starting point of the leadout | starting point of the
+//! leadout | starting point of the leadout
 
 use std::{fmt::Display, num::NonZeroU8};
 
@@ -144,7 +149,8 @@ impl TocEntry {
         self.pmsf
     }
 
-    /// Whether this is from a format b0000 or b0010 request, based upon the presence of a session number
+    /// Whether this is from a format b0000 or b0010 request, based upon the presence of a session
+    /// number
     pub const fn format(&self) -> Format {
         match self.session {
             Some(_) => Format::B0010,
@@ -309,7 +315,8 @@ impl PartialOrd for TocEntry {
     }
 }
 
-/// Q Sub-Channel control flags, as per table 222 of MMC-3 draft (section 5.22.2) / §17.5 of the redbook
+/// Q Sub-Channel control flags, as per table 222 of MMC-3 draft (section 5.22.2) / §17.5 of the
+/// redbook
 ///
 /// # Interpretation
 /// | Value |  | Definition |
@@ -335,8 +342,8 @@ bitflags! {
         const COPY_PERMITTED = 0b0010;
         /// data track
         const DATA_TRACK = 0b0100;
-        /// non-stereo audio
-        /// (never used commerically, ignored as a likely candidate for "copy-protection" breakage)
+        /// non-stereo audio (never used commerically, ignored as a likely candidate for
+        /// "copy-protection" breakage)
         const NON_STEREO_AUDIO = 0b1000;
     }
 }
@@ -403,9 +410,9 @@ impl Ctrl for Control {
 /// [`TrackNo`]) as well as "special" codes such as the lead-out ([`b0000::LEADOUT_TRACK_ID`],
 /// [`b0010::LEADOUT_TRACK_ID`]) or the first/last track info of a session
 /// ([`b0010::FIRST_TRACK_ID`], [`b0010::LAST_TRACK_ID`]).
-/// 
+///
 /// Full specification details are in the [module docs][crate::toc::tocentry]
-/// 
+///
 /// Use [`is_normal()`][Self::is_normal], [`is_leadin()`][Self::is_leadin],
 /// [`is_info()`][Self::is_info], [`info_kind()`][Self::info_kind] or [`kind()`][Self::kind] for
 /// classification.
@@ -422,7 +429,16 @@ pub struct Point(u8);
 
 impl Point {
     /// A `0x00` point value (sometimes provided as a filler entry for "copy protection")
-    pub const ZERO: Self = Self(0);
+    pub const ZERO: Self = Point(0);
+
+    /// 0b0010 (& redbook) format POINT identifier for the first track number of a session
+    pub const FIRST_TRACK: Point = Point(0xA0);
+    /// 0b0010 (& redbook) format POINT identifier for the last track number of a session
+    pub const LAST_TRACK: Point = Point(0xA1);
+    /// 0b0010 (& redbook) format POINT identifier for Leadout
+    pub const LEADOUT: Point = Point(0xA2);
+    /// 0b0000 format POINT identifier for Leadout
+    pub const LEADOUT_B0000: Point = Point(0xAA);
 
     /// Whether this is a "normal" track number, i.e. convertible to a [`TrackNo`] (1..=99)
     pub const fn is_normal(&self) -> bool {
@@ -433,11 +449,11 @@ impl Point {
     /// [`b0010::LEADOUT_TRACK_ID`] (0xA2).
     ///
     /// # Notes
-    /// - The value depends on the READ TOC format (0b0000 vs 0b0010); the two are deliberately
-    ///   not distinguished here. Format 0b0011 (PMA, CD-R/CD-RW only) is a non-goal for this
+    /// - The value depends on the READ TOC format (0b0000 vs 0b0010); the two are deliberately not
+    ///   distinguished here. Format 0b0011 (PMA, CD-R/CD-RW only) is a non-goal for this
     ///   audio-focussed crate.
     pub const fn is_leadout(&self) -> bool {
-        self == &super::b0000::LEADOUT_TRACK_ID || self == &super::b0010::LEADOUT_TRACK_ID
+        self == &Point::LEADOUT_B0000 || self == &Self::LEADOUT
     }
 
     /// The kind of this POINT value
@@ -446,8 +462,8 @@ impl Point {
 
         match self {
             _ if self.is_leadout() => LeadOut,
-            p if p == &super::b0010::FIRST_TRACK_ID => FirstTrackInfo,
-            p if p == &super::b0010::LAST_TRACK_ID => LastTrackInfo,
+            p if p == &Self::FIRST_TRACK => FirstTrackInfo,
+            p if p == &Self::LAST_TRACK => LastTrackInfo,
             p if let Some(trackno) = TrackNo::checked_new(p.0) => Normal(trackno),
             _ => Unknown(self.0),
         }
@@ -462,8 +478,7 @@ impl Point {
     }
 }
 
-// ==========================================
-// Point - const comparison & conversion ops
+// ========================================== Point - const comparison & conversion ops
 // ==========================================
 
 /// `Point`s compare in the following order:
@@ -498,8 +513,8 @@ const impl From<u8> for Point {
 
 /// The kind of a raw [`Point`] value in a TOC track descriptor.
 ///
-/// Returned by [`Point::kind`]. Extensible in future, e.g. with ADR 5 (recordable disc)
-/// related values.
+/// Returned by [`Point::kind`]. Extensible in future, e.g. with ADR 5 (recordable disc) related
+/// values.
 ///
 /// Ordering gives ordering for Point & therefore also TocEntry
 #[derive(Debug, Clone, Copy, Display, Hash)]
@@ -522,7 +537,6 @@ pub enum PointKind {
 #[expect(clippy::arbitrary_source_item_ordering, reason = "order by point cmp")]
 mod tests {
     use super::*;
-    use crate::toc::b0010;
     use rstest::rstest;
     use std::cmp::Ordering::*;
 
@@ -531,7 +545,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        b0010::FIRST_TRACK_ID,
+        Point::FIRST_TRACK,
         Msf::ZERO,
         0,
         Msf::new(15, 0, 0),
@@ -542,7 +556,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        b0010::LAST_TRACK_ID,
+        Point::LAST_TRACK,
         Msf::ZERO,
         0,
         Msf::new(13, 0, 0),
@@ -564,7 +578,7 @@ mod tests {
         1,
         Control::empty(),
         0,
-        b0010::LEADOUT_TRACK_ID,
+        Point::LEADOUT,
         Msf::ZERO,
         0,
         Msf::new(40, 0, 0),

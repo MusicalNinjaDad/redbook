@@ -16,20 +16,20 @@ use super::tocentry::Point;
 /// A valid track number: always within 1..=[`TrackNo::MAX`] (1..=99).
 ///
 /// # Notes
-/// - Track numbers are stored on physical discs in a single byte; redbook defines the valid
-///   range as 1..=99
-/// - The invariant is upheld by the type itself: the field is private and stores a
-///   [`NonZeroU8`] (so 0 is unrepresentable), and every constructor validates against
-///   [`TrackNo::MAX`]. "Special" POINT values (0xA0..=0xA2, 0xAA, ...) are not track numbers:
-///   they are [`Point`]s and cannot be constructed as a `TrackNo` at all
+/// - Track numbers are stored on physical discs in a single byte; redbook defines the valid range
+///   as 1..=99
+/// - The invariant is upheld by the type itself: the field is private and stores a [`NonZeroU8`]
+///   (so 0 is unrepresentable), and every constructor validates against [`TrackNo::MAX`]. "Special"
+///   POINT values (0xA0..=0xA2, 0xAA, ...) are not track numbers: they are [`Point`]s and cannot be
+///   constructed as a `TrackNo` at all
 /// - Encapsulation is consistent with [`Frame`] & [`frame::ByteSize`]: `Deref` & `DerefMut` are
-///   deliberately not implemented; use [`cast()`][Self::cast] & friends to convert to a
-///   primitive integer
+///   deliberately not implemented; use [`cast()`][Self::cast] & friends to convert to a primitive
+///   integer
 ///
 /// # Construction & conversion
 /// - [`new()`][Self::new] (validating, returns `Option`), [`strict_new()`][Self::strict_new]
-///   (panicking) and [`saturating_new()`][Self::saturating_new] are generic over any integer
-///   type, as are [`cast()`][Self::cast], [`checked_cast()`][Self::checked_cast],
+///   (panicking) and [`saturating_new()`][Self::saturating_new] are generic over any integer type,
+///   as are [`cast()`][Self::cast], [`checked_cast()`][Self::checked_cast],
 ///   [`saturating_cast()`][Self::saturating_cast] & [`strict_cast()`][Self::strict_cast]
 ///
 /// # Arithmetic operations
@@ -41,8 +41,8 @@ use super::tocentry::Point;
 ///   comparisons don't inadvertently compare a TrackNo with something semantically different
 ///
 /// # Pattern matching
-/// - [`TrackNo`] implements [`StructuralPartialEq`], so constants such as [`TrackNo::MAX`] can
-///   be used directly as `match` arms
+/// - [`TrackNo`] implements [`StructuralPartialEq`], so constants such as [`TrackNo::MAX`] can be
+///   used directly as `match` arms
 ///
 /// # Examples
 /// ```
@@ -65,8 +65,8 @@ impl TrackNo {
     pub const MAX: Self = Self(NonZeroU8::new(99).unwrap());
 
     /// Creates a new `TrackNo` from any integer type, returning [`InvalidTrackNo`] (carrying the
-    /// offending value) if the value does not fit in a `u8` (track numbers are stored on disc in
-    /// a single byte) or is outside 1..=[`Self::MAX`].
+    /// offending value) if the value does not fit in a `u8` (track numbers are stored on disc in a
+    /// single byte) or is outside 1..=[`Self::MAX`].
     ///
     /// # Note
     /// - For const contexts use [`Self::checked_new`]
@@ -85,13 +85,13 @@ impl TrackNo {
             .ok_or_else(|| InvalidTrackNo::new(value))
     }
 
-    /// Creates a new `TrackNo` from any integer type, returning `None` if the value does not
-    /// fit in a `u8` (track numbers are stored on disc in a single byte) or is outside
-    /// 1..=[`Self::MAX`].
+    /// Creates a new `TrackNo` from any integer type, returning `None` if the value does not fit in
+    /// a `u8` (track numbers are stored on disc in a single byte) or is outside 1..=[`Self::MAX`].
     ///
     /// # Note
     /// - For a `Result`-returning constructor use [`Self::new`]
-    /// - For a panicking constructor use [`Self::strict_new`] directly, not `Self::checked_new(...).unwrap()`
+    /// - For a panicking constructor use [`Self::strict_new`] directly, not
+    ///   `Self::checked_new(...).unwrap()`
     /// - For a saturating constructor use [`Self::saturating_new`]
     pub const fn checked_new<N>(value: N) -> Option<Self>
     where
@@ -100,15 +100,16 @@ impl TrackNo {
         Self::from_u8(u8::checked_cast_from(value)?).and_then(Self::validate)
     }
 
-    /// Creates a new `TrackNo` from any integer type, panicking if the value is not a valid
-    /// track number.
+    /// Creates a new `TrackNo` from any integer type, panicking if the value is not a valid track
+    /// number.
     ///
     /// # Note
     /// - For a non-panicking constructor use [`Self::new`] or [`Self::saturating_new`]
     ///
     /// # Panics
     /// ## Overflow behavior
-    /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+    /// This function will always panic on overflow, regardless of whether overflow checks are
+    /// enabled.
     ///
     /// ## Semantic behaviour
     /// This function will panic if the value is 0 or above [`Self::MAX`].
@@ -126,8 +127,8 @@ impl TrackNo {
     /// range: values below 1 become track 1, values above [`Self::MAX`] become [`Self::MAX`].
     ///
     /// # Note
-    /// - For a validating constructor use [`Self::new`] or for a panicking constructor
-    ///   use [`Self::strict_new`]
+    /// - For a validating constructor use [`Self::new`] or for a panicking constructor use
+    ///   [`Self::strict_new`]
     pub const fn saturating_new<N>(value: N) -> Self
     where
         u8: [const] BoundedCastFromInt<N>,
@@ -204,8 +205,8 @@ impl TrackNo {
         self
     }
 
-    /// Replaces invalid values with [`Self::MAX`]. No need to saturate at 0 as this is covered
-    /// by the internal representation.
+    /// Replaces invalid values with [`Self::MAX`]. No need to saturate at 0 as this is covered by
+    /// the internal representation.
     const fn saturate(self) -> Self {
         match self.is_valid() {
             true => self,
@@ -214,8 +215,7 @@ impl TrackNo {
     }
 }
 
-// ==========================================
-// TrackNo - const comparison & conversion ops
+// ========================================== TrackNo - const comparison & conversion ops
 // ==========================================
 
 const impl Ord for TrackNo {
@@ -283,7 +283,7 @@ impl RedbookError for InvalidTrackNo {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::toc::{b0000, b0010, tocentry::PointKind};
+    use crate::toc::tocentry::PointKind;
 
     use rstest::rstest;
 
@@ -308,10 +308,10 @@ mod tests {
         PointKind::Normal(TrackNo::strict_new(99))
     )]
     #[case(Point::from(100), false, false, PointKind::Unknown(100))]
-    #[case(b0000::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
-    #[case(b0010::LEADOUT_TRACK_ID, false, true, PointKind::LeadOut)]
-    #[case(b0010::FIRST_TRACK_ID, false, false, PointKind::FirstTrackInfo)]
-    #[case(b0010::LAST_TRACK_ID, false, false, PointKind::LastTrackInfo)]
+    #[case(Point::LEADOUT_B0000, false, true, PointKind::LeadOut)]
+    #[case(Point::LEADOUT, false, true, PointKind::LeadOut)]
+    #[case(Point::FIRST_TRACK, false, false, PointKind::FirstTrackInfo)]
+    #[case(Point::LAST_TRACK, false, false, PointKind::LastTrackInfo)]
     #[case(Point::from(0xB0), false, false, PointKind::Unknown(0xB0))]
     fn point_classification(
         #[case] point: Point,
@@ -326,7 +326,7 @@ mod tests {
 
     #[test]
     fn leadout_after_track() {
-        let leadout = b0010::LEADOUT_TRACK_ID;
+        let leadout = Point::LEADOUT;
         let track = Point::from(1);
         assert!(leadout > track);
 
